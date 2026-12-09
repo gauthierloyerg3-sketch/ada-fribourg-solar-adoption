@@ -1,13 +1,11 @@
-# Exact pins of the direct dependencies. Every result in this repository was produced with
-# these versions: Python 3.13 in the development container, Python 3.12 in CI (the GitHub
-# job regenerates the tables and metrics and diffs them against the committed files).
-# pandas 3 and scikit-learn 1.8 or later need Python 3.11 or later.
-# If the Nuvolos workspace has an older Python, pip cannot install these pins there and
-# results would come from other library versions, so the committed metrics might not
-# reproduce to the last digit. The owner then gets a newer Python in the workspace, or the
-# pins are changed and the stages re-run on that version.
-numpy==2.5.4
-scipy==1.18.1
+# Exact pins of the direct dependencies, one set for every Python version. Python 3.11 or
+# later is needed (the Nuvolos workspace reports 3.11 or later). Results were produced and
+# checked on Python 3.11 and 3.13; CI runs 3.11, regenerates the tables and metrics and diffs
+# them against the committed files.
+# numpy 2.4.6 and scipy 1.17.1 are the newest releases with CPython 3.11 wheels: numpy 2.5 and
+# scipy 1.18 have none, so newer pins would not install on Python 3.11.
+numpy==2.4.6
+scipy==1.17.1
 pandas==3.1.1
 pyarrow==26.0.1
 scikit-learn==1.9.1

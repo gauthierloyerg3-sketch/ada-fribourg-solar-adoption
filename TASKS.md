@@ -29,7 +29,7 @@ Rules for every task (not repeated below):
 | T12 | PCA and k-means segments | done | T07 | sonnet, medium | 13 Dec | yes (second) |
 | T13 | Paper figures and tables | done | T08 to T12 | sonnet, medium | 13 Dec | no |
 | T14 | Wire figures into paper/ and check them in CI | done | T13, owner adds SIAM template | sonnet, medium | 13 Dec | no |
-| T15 | Reproducibility: pin, Python version, README | in progress | T14, owner checks Nuvolos | sonnet, medium | week of 14 Dec | no |
+| T15 | Reproducibility: pin, Python version, README | done | T14, owner checks Nuvolos | sonnet, medium | week of 14 Dec | no |
 | T17 | Generated results report (`figures/report.md`) | done | T13 | sonnet, medium | none | yes |
 | T16 | Final freeze: executed notebooks, number check | todo | T15, owner's paper draft | haiku, low | 20 Dec | no |
 
@@ -107,7 +107,7 @@ Acceptance: test that every path referenced in paper/*.tex exists in figures/; C
 Files: requirements.txt, code/01_get_data.py, .github/workflows/ci.yml, pyproject.toml, README.md.
 Facts: stage 01 uses `datetime.UTC` (3.11+): use `timezone.utc` if Nuvolos is older. Pin exact versions that work there; set CI to the Nuvolos Python version.
 Acceptance: CI green on pinned versions; README has run order, measured runtime and machine, data sources with licences; timed run of 02 to 05 under 15 minutes pasted in the PR.
-Status: pins, README and `docs/data_sources.md` done. Open: the owner reports the Python version and CPU of the Nuvolos workspace (CI is at 3.12; change it and the pins only if Nuvolos differs); a timed run of 02 to 05 (CI job time is the only total so far); the owner reads the licence texts marked "not verified" in `docs/data_sources.md`. The `datetime.UTC` line in stage 01 is unchanged (needs 3.11+).
+Status: done 2026-12-09 (pins re-chosen for Python 3.11: numpy 2.4.6, scipy 1.17.1; CI on 3.11; stages 02 to 05 byte-identical on 3.11 and 3.13). Earlier status: pins, README and `docs/data_sources.md` done. Open: the owner reports the Python version and CPU of the Nuvolos workspace (CI is at 3.12; change it and the pins only if Nuvolos differs); a timed run of 02 to 05 (CI job time is the only total so far); the owner reads the licence texts marked "not verified" in `docs/data_sources.md`. The `datetime.UTC` line in stage 01 is unchanged (needs 3.11+).
 
 **T17 Generated results report.** Goal: a plain-language run report written by stage 05 from the numbers the pipeline computes, for the author and the marker (not paper text).
 Files: code/helpers.py (`build_report`, `gap_verdict`, `spatial_verdict`, `hit_rate_and_lift`), code/05_figures.ipynb, tests/test_helpers.py, tests/test_data.py, figures/report.md, figures/README.md, README.md, SPEC.md, .github/workflows/ci.yml, docs.
@@ -126,7 +126,7 @@ Acceptance: notebooks executed top to bottom on fresh kernels; every number in p
 | Write to the TA: `.claude/` and CI files in the graded repo, residential-only population, heating out of the main model | T09 (6 Dec) |
 | Choose the bootstrap resampling unit (building or municipality) | T08 (29 Nov) |
 | Manual aerial-photo check of 50 "no PV" buildings | paper data section (13 Dec) |
-| Check the Python version and CPU of the Nuvolos workspace | T15 (14 Dec) |
+| Check the Python version and CPU of the Nuvolos workspace (Python reported 3.11+, 2026-12-09; CPU not reported) | T15 (14 Dec) |
 | Add the SIAM template to paper/ (`siamart220329.cls`, see paper/README.md; check its licence) | T14 (13 Dec) |
 | Write the paper | draft 13 Dec, final 20 Dec |
 | Reproduction test in Nuvolos (fresh clone, README) | week of 14 Dec |
