@@ -1,6 +1,11 @@
 # Progress
 
 Newest on top.
+## 2026-12-09 (T15, done)
+- Done: pins re-chosen for Python 3.11 (numpy 2.4.6, scipy 1.17.1; one set, no markers), CI to 3.11, README install and runtime lines, TASKS and decisions updated. Fresh venvs on 3.11.18 and 3.13.18: install, `ruff check .`, `pytest` (74 passed) green.
+- Found: stages 02 to 05 on fresh kernels change no committed file on either Python (not even PDFs). Timings 3.11: 02 3 s, 03 4 s, 04 285 s, 05 94 s (6 min 26 s); 3.13: 3, 4, 317, 84 s.
+- Next: owner reports Nuvolos CPU and runs the reproduction test (week of 14 Dec); T16 freeze.
+
 ## 2026-11-15 (T17)
 - Done: `helpers.build_report` (+ `gap_verdict`, `spatial_verdict`, `hit_rate_and_lift`), final section of 05 writes `figures/report.md` and displays it, tests (verdicts, section order, losing model, determinism, headline table equals `metrics.csv`), CI diff and `figures/README.md` index extended.
 - Found: report is byte-identical on a second run; existing `.tex`, CSVs and `data/processed` unchanged. Headline: LASSO beats both baselines (capture at 10% 0.195, lift 1.95), nets add nothing detectable, no spatial structure on test (p 0.417); 1 of 14 verdicts differs on `y_2024` (`mlp` below LASSO on ROC AUC by 0.008).

@@ -14,7 +14,7 @@ Main result (`figures/metrics.csv`, test pool of 51,725 buildings, 4,020 first i
 - `.claude/`, `.github/`: assistant configuration and CI.
 
 ## Install
-Python 3.12 or later is needed (pandas 3 and scikit-learn 1.8 or later require 3.11 or later). The pinned versions in `requirements.txt` were run on Python 3.13 (development container) and 3.12 (CI). The Python version of the Nuvolos workspace is not verified yet.
+Python 3.11 or later is needed (pandas 3 and scikit-learn 1.8 or later require 3.11). One set of pinned versions in `requirements.txt` installs on 3.11 and later; the results were produced and checked on Python 3.11 and 3.13 (outputs identical), and CI runs 3.11. The owner reports the Nuvolos workspace as Python 3.11 or later; its exact version and CPU are not reported yet.
 ```
 pip install -r requirements.txt
 ```
@@ -32,7 +32,7 @@ The executed copies go to `/tmp/nb`; the committed notebooks stay untouched. Dat
 3. Checks: `pytest` and `ruff check .`
 
 ## Runtime and machine
-Development: a small cloud container (4 CPU cores, 15 GB memory, no GPU). Stages 02 to 05 measured end to end on fresh kernels on 2026-11-14: 5 minutes 24 seconds in total (02: 7 s, 03: 5 s, 04: 209 s, 05: 103 s), with every output identical to the committed files. CI (GitHub-hosted ubuntu runner, Python 3.12) runs install, lint, tests and stages 02 to 05 in about 5 minutes. Nuvolos: not measured yet. Stage 01 takes about 15 seconds on top of the 1.5 GB download.
+Development: a small cloud container (4 CPU cores, 15 GB memory, no GPU). Stages 02 to 05 measured end to end on fresh kernels on 2026-12-09, Python 3.11.18: 6 minutes 26 seconds in total (02: 3 s, 03: 4 s, 04: 285 s, 05: 94 s); Python 3.13 gave 7 minutes 28 seconds (04: 317 s, 05: 84 s). On both, every output (including the PDFs) is identical to the committed files. CI (GitHub-hosted ubuntu runner, Python 3.11) runs install, lint, tests and stages 02 to 05 in about 5 minutes. Nuvolos: Python reported as 3.11 or later, CPU not reported, not measured yet. Stage 01 takes about 15 seconds on top of the 1.5 GB download.
 
 ## Outputs
 `figures/` holds the PDF figures, the `.tex` table fragments used by the paper and `metrics.csv`; `figures/README.md` lists each file and the stage that writes it. Paper outputs are aggregated; the building-level extracts are only in `data/processed/`.
