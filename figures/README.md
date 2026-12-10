@@ -5,13 +5,15 @@ Index of every file in this folder: what it shows and which stage writes it. Eve
 | File | Shows | Stage |
 |---|---|---|
 | `metrics.csv` | Capture at 5% and 10%, ROC AUC, average precision per model, split and label, with 95% bootstrap intervals on test rows | 05 |
-| `report.md` | Generated results report: what was run, headline table with hit rate and lift, verdicts on the paired gaps, 2024-only robustness, heating upper bound, spatial structure, segments, LASSO penalty, limits, conclusion; run report, not paper text | 05 |
+| `report.md` | Generated results report: what was run, headline table with hit rate and lift, verdicts on the paired gaps, feature-group refits, 2024-only robustness, heating upper bound, spatial structure, segments, LASSO penalty, limits, conclusion; run report, not paper text | 05 |
 | `table_metrics.tex` | Test pool, first PV 2024-2025: capture at 5% and 10% with intervals, main models then heating sensitivity runs | 05 |
 | `table_metrics_rank.tex` | Same label: ROC AUC and average precision with intervals | 05 |
 | `table_metrics_2024.tex` | Test pool, first PV 2024 only: capture at 5% and 10% with intervals | 05 |
 | `table_metrics_2024_rank.tex` | Same label: ROC AUC and average precision with intervals | 05 |
 | `table_model_gaps.tex` | Paired gaps between models in capture at 10% and ROC AUC, with intervals | 05 |
-| `capture_curve.pdf` | Share of adopters captured against share of buildings ranked, test pool, four ranking models and random | 05 |
+| `ablation.csv` | LASSO refits on feature groups and the register lookup: ROC AUC and capture at 10% on the test pool (labels `y` and `y_2024`), and the paired gap to the full LASSO with 95% bootstrap interval | 05 |
+| `table_ablation.tex` | Paper table of `ablation.csv` (label `y`): register lookup, register-only and cumulative refits, drop-one refits, gaps to the full LASSO | 05 |
+| `capture_curve.pdf` | Share of adopters captured against share of buildings ranked, test pool, five ranking models and random | 05 |
 | `adoption_by_yield.pdf` | Adoption rate by decile of yearly roof yield, train and test pools (inverted U) | 05 |
 | `adoption_by_neighbour_share.pdf` | Adoption rate by quintile of the neighbour PV share at 250 m, train and test pools | 05 |
 | `table_adoption_by_type.tex` | Buildings and adoption rate by building category (gkat) and number of dwellings, both pools | 05 |

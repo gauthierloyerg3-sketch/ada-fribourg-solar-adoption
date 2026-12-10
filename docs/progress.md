@@ -2,6 +2,11 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-10 (T19: register lookup baseline and feature-group refits)
+- Done: baseline 3 `register_lookup` (`helpers.register_lookup_scores`: train adoption rate of the `gklas` x `gbaup` cell, two-level smoothing, k = 50 fixed) in 04, `metrics.csv`, tables, capture curve and report; LASSO refits on five feature groups (`helpers.FEATURE_GROUPS`, `ABLATION_VARIANTS`, seven variants, same C, test scores in `ablation_scores.parquet`); 05 writes `ablation.csv` and `table_ablation.tex` with paired gaps on the existing bootstrap draws; report section "Which feature groups carry the ranking" and a conclusion rewritten for any number of baselines; `paper/main.tex` one float; CI diff covers `ablation.csv`. Tests: `pytest` 119 passed, `ruff check .` clean.
+- Found: register lookup test capture at 10% 0.191 [0.176, 0.210], ROC AUC 0.647 [0.631, 0.661]; LASSO minus lookup 0.003 [-0.013, 0.023] (capture) and 0.017 [0.010, 0.024] (ROC AUC). Drop-one gaps in ROC AUC: period -0.032, type -0.015, neighbours -0.006, roof -0.001 (interval contains 0); register-only LASSO 0.655 / 0.188. Existing predictions, `gp_cells`, `segments`, `lasso_cv.csv` identical; `metrics.csv` and `.tex` tables only gained rows. Stages 02 to 05 on Python 3.11.18: 4, 4, 476, 173 s (10 min 57 s); a second run of 04 and 05 is byte-identical (PDFs included).
+- Open: the lookup and refits were prototyped on the committed data before implementation (disclosed in decisions.md); two limitations recorded, not fixed (neighbours built after the cut-off; fixed new-build year).
+
 ## 2026-12-10 (submission cleanup, part d)
 - Done: module docstrings for the four test files (what each guards and why), one-line docstrings on the tests that guard a methodological property (no PV <= T in the pool, neighbour share ignores installations after T, label window, train-only features, heating kept out of the main model, grouped CV and bootstrap, deterministic report), neutral wording for `ENFORCE_NO_PROSE`. Comments and docstrings only: AST of the four files equal to origin/main once docstrings are removed; `pytest` 102 passed, `ruff check .` clean.
 - Found: no comment contradicted the code.

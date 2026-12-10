@@ -8,7 +8,7 @@ Research question: which residential buildings in the canton of Fribourg are mos
 Evaluation is out-of-time: the models are fitted with cut-off 2021-12-31 (label window 2022-2023) and scored with cut-off 2023-12-31 (label window 2024-2025). The design, definitions and acceptance test are in `SPEC.md`; every design choice and its reason is in `docs/decisions.md`.
 
 ## Main result
-From `figures/metrics.csv`, test pool of 51,725 buildings with 4,020 first installations in 2024-2025: the share of adopters captured in the top 10% of the ranking is 0.195 for the LASSO, 0.131 for the neighbour PV share baseline and 0.073 for the roof yield baseline (random: 0.100); ROC AUC is 0.664, 0.598 and 0.481. Intervals, further metrics and caveats are in `figures/report.md`.
+From `figures/metrics.csv`, test pool of 51,725 buildings with 4,020 first installations in 2024-2025: the share of adopters captured in the top 10% of the ranking is 0.195 for the LASSO, 0.191 [0.176, 0.210] for the register lookup baseline (train adoption rate per building class x construction period), 0.131 for the neighbour PV share baseline and 0.073 for the roof yield baseline (random: 0.100); ROC AUC is 0.664, 0.647 [0.631, 0.661], 0.598 and 0.481. The lookup is close to the LASSO on capture at 10% (paired gap 0.003, interval [-0.013, 0.023] contains 0) but below it on ROC AUC (0.017 [0.010, 0.024]). Refitting the LASSO without one feature group, the construction period lowers test ROC AUC most (gap -0.032 [-0.038, -0.026]); without roof features the gap is -0.001 [-0.003, 0.001] (`figures/ablation.csv`, descriptive). Intervals, further metrics and caveats are in `figures/report.md`.
 
 ## Repository map
 - `code/`: the pipeline. `01_get_data.py` (the only stage that uses the network), notebooks `02_clean`, `03_features`, `04_model`, `05_figures`, and `helpers.py` (shared, unit-tested functions). It is not a Python package (the name would clash with the standard-library module `code`), so there is no `__init__.py`.
@@ -31,8 +31,8 @@ From the repository root, in this order. Each stage reads only what the previous
 1. `code/01_get_data.py` (optional, network, about 1.5 GB): downloads the four sources into `data/raw/` and writes the Fribourg extracts `pv_fr`, `buildings_fr`, `roofs_fr`, `tariffs_fr` (and the September plant snapshot) to `data/processed/`. Its outputs are committed, so skip it for a reproduction: the registers change daily, and a new download gives newer data and different numbers. `python code/01_get_data.py <source names>` runs only the named sources (`plants`, `buildings`, `roofs`, `plants_2026_09`, `tariffs`).
 2. `02_clean.ipynb`: extracts -> `buildings_clean` (residential population with roof aggregates) and `heating_clean`.
 3. `03_features.ipynb`: -> `model_table` (pool buildings at both cut-offs: features and labels), `heating_features`, and the pool-filter, register-lag and heating-leak tables.
-4. `04_model.ipynb`: -> `predictions` (baselines, LASSO, neural networks, heating sensitivity run), `gp_cells` (Gaussian process on LASSO residuals), `segments` (PCA and k-means), LASSO cross-validation and summary files.
-5. `05_figures.ipynb`: -> `metrics.csv` with bootstrap intervals, all figures and tables, and `report.md`.
+4. `04_model.ipynb`: -> `predictions` (three baselines, LASSO, neural networks, heating sensitivity run), `ablation_scores` (test scores of the LASSO refits on feature groups), `gp_cells` (Gaussian process on LASSO residuals), `segments` (PCA and k-means), LASSO cross-validation and summary files.
+5. `05_figures.ipynb`: -> `metrics.csv` with bootstrap intervals, `ablation.csv` (paired gaps of the feature-group refits), all figures and tables, and `report.md`.
 
 Stages 02 to 05, each on a fresh kernel, no network:
 ```
@@ -43,7 +43,7 @@ done
 The executed copies go to `/tmp/nb`; the committed notebooks stay untouched. Data are written to `data/processed/` and figures to `figures/`. Checks: `pytest` and `ruff check .`.
 
 ## Runtime and machine
-- Development: a small cloud container (4 CPU cores, 15 GB memory, no GPU). Stages 02 to 05 measured end to end on fresh kernels on 2026-12-09, Python 3.11.18: 6 minutes 26 seconds in total (02: 3 s, 03: 4 s, 04: 285 s, 05: 94 s); Python 3.13 gave 7 minutes 28 seconds (04: 317 s, 05: 84 s). On both, every output (including the PDFs) is identical to the committed files.
+- Development: a small cloud container (4 CPU cores, 15 GB memory, no GPU). Stages 02 to 05 measured end to end on fresh kernels on 2026-12-10 with the feature-group refits, Python 3.11.18: 10 minutes 57 seconds in total (02: 4 s, 03: 4 s, 04: 476 s, 05: 173 s; the seven refits take 97 s of 04); a second run of 04 and 05 reproduced every committed output byte for byte, PDFs included. The earlier run of 2026-12-09 without them took 6 minutes 26 seconds (04: 285 s, 05: 94 s) on Python 3.11 and 7 minutes 28 seconds on Python 3.13; the container was slower on 2026-12-10, so part of the increase is machine load.
 - CI (GitHub-hosted ubuntu runner, Python 3.11): install, lint, tests and stages 02 to 05 in about 5 minutes.
 - Stage 01: about 15 seconds on top of the 1.5 GB download.
 - Course workspace (Nuvolos): Python 3.11 or later; CPU not reported and not yet timed there.
@@ -65,7 +65,7 @@ All four are Swiss federal open data, with source attribution required. URLs, ve
 
 ## Reproducibility
 - The extracts in `data/processed/` are committed; `data/processed/sources.json` records which download produced them.
-- CI re-runs stages 02 to 05 and fails if the regenerated tables (`figures/*.tex`) and the files `metrics.csv`, `lasso_cv.csv`, `segments_summary.csv` and `report.md` differ from the committed ones. PDFs and `gp_summary.csv` are not compared because they can differ between machines.
+- CI re-runs stages 02 to 05 and fails if the regenerated tables (`figures/*.tex`) and the files `metrics.csv`, `lasso_cv.csv`, `segments_summary.csv`, `ablation.csv` and `report.md` differ from the committed ones. PDFs and `gp_summary.csv` are not compared because they can differ between machines.
 - Seeds are fixed. The neural network scores are stored at 4 decimals and the others at 6, so that small floating-point differences between machines do not change the ranking.
 
 ## AI use

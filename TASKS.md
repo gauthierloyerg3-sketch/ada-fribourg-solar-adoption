@@ -33,6 +33,7 @@ Rules for every task (not repeated below):
 | T17 | Generated results report (`figures/report.md`) | done | T13 | sonnet, medium | none | yes |
 | T16 | Final freeze: executed notebooks, number check | todo | T15, author's paper draft | haiku, low | 20 Dec | no |
 | T18 | Submission cleanup: documentation, code comments, notebooks, tests | done | none | sonnet, medium | 20 Dec | no |
+| T19 | Register lookup baseline and feature-group refits | done | T13 | sonnet, medium | none | no |
 
 Tasks run in the row order of this table, not in id order. Why this order where it is not obvious: T03 runs before T02 because the September snapshot can be overwritten at the next register update. T09 comes before T10 because the heating run is never cut. T11 runs before T12 because the GP is not cuttable.
 
@@ -123,6 +124,11 @@ Acceptance: notebooks executed top to bottom on fresh kernels; every number in p
 Parts, one PR each: (a) documentation (README, SPEC, CLAUDE, TASKS, docs/, figures/README, paper/README); (b) comments and docstrings of `code/helpers.py` and `code/01_get_data.py` (done); (c) notebook markdown cells and the text templates of `figures/report.md` (`helpers.build_report`) (done: notebooks 02 to 05 rewritten; the report template in `helpers.build_report` was reviewed and left unchanged because the generated `report.md` is already neutral); (d) test docstrings and comments (done).
 Acceptance: `pytest` and `ruff check .` pass; CI regeneration diff unchanged (no committed output moves).
 
+**T19 Register lookup baseline and feature-group refits.** Goal: a third baseline (train adoption rate per building class x construction period) and LASSO refits on feature-group subsets with paired bootstrap gaps, so the report says which groups carry the ranking.
+Files: code/helpers.py (`register_lookup_scores`, `FEATURE_GROUPS`, `feature_groups`, `ABLATION_VARIANTS`, report section and conclusion), code/04_model.ipynb, code/05_figures.ipynb, tests/test_helpers.py, tests/test_data.py, paper/main.tex (one table float), data/processed/predictions.parquet, data/processed/ablation_scores.parquet, figures/ (`ablation.csv`, `table_ablation.tex`, regenerated outputs, README), .github/workflows/ci.yml, README.md, SPEC.md, docs.
+Acceptance: existing model rows of `predictions.parquet`, `gp_cells`, `segments` and `lasso_cv.csv` unchanged; `metrics.csv` and the `.tex` tables only gain rows; second run of 04 and 05 byte-identical; lookup smoothing k = 50 fixed and not tuned; `ablation.csv` gaps equal variant minus LASSO of `metrics.csv`; `pytest` and `ruff check .` pass; stages 02 to 05 under 15 minutes.
+Status: done.
+
 ## Author tasks (not delegated to the AI assistant)
 
 | What | Blocks |
@@ -142,8 +148,9 @@ Acceptance: `pytest` and `ruff check .` pass; CI regeneration diff unchanged (no
 | SPEC item | Covered by |
 |---|---|
 | v1 feature 2: building table (roof, neighbour share, tariff, labels) | T02, T04, T05 |
-| 3: two baselines | done (roof yield), T06 |
+| 3: three baselines | done (roof yield), T06, T19 (register lookup) |
 | 4: LASSO with grouped CV | T07 |
+| 4a: feature-group refits of the LASSO | T19 |
 | 5: MLP | T10 |
 | 6: GP on residuals | T11 |
 | 7: PCA + k-means | T12 |
