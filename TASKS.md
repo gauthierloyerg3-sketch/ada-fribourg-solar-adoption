@@ -1,10 +1,10 @@
-# TASKS: remaining work to v1
+# Development plan: tasks to v1
 
 **How to start a task:** read CLAUDE.md, SPEC.md, docs/progress.md, docs/decisions.md and this file; take the first `todo` task, write the model line (CLAUDE.md), set its status to `in progress` on a fresh branch, and set it to `done` in the same PR.
 
 Rules for every task (not repeated below):
 - Each task also owns TASKS.md (its own status line), docs/progress.md, docs/ai_log.md and docs/decisions.md (new entries only).
-- Code tasks: `pytest` and `ruff check .` pass, CI green (Python 3.12), reviewer subagent PASS, then merge (merge commit).
+- Code tasks: `pytest` and `ruff check .` pass, CI green (Python 3.11), reviewer subagent PASS, then merge (merge commit).
 - `figures/metrics.csv` must regenerate byte-identically on CI: fixed seeds (`random_state=0`), scores rounded to 6 decimals in 04, metrics rounded as in 05.
 - Copy the walking-skeleton pattern: logic used twice goes in `code/helpers.py` with a unit test; notebooks read only `data/processed/`.
 - Tables are `.tex` in `figures/`, written by the stage that holds the data. Paper outputs are aggregated: no per-building points in figures.
@@ -28,17 +28,18 @@ Rules for every task (not repeated below):
 | T11 | GP on LASSO residuals per grid cell | done | T07 | sonnet, medium | 6 Dec | no |
 | T12 | PCA and k-means segments | done | T07 | sonnet, medium | 13 Dec | yes (second) |
 | T13 | Paper figures and tables | done | T08 to T12 | sonnet, medium | 13 Dec | no |
-| T14 | Wire figures into paper/ and check them in CI | done | T13, owner adds SIAM template | sonnet, medium | 13 Dec | no |
-| T15 | Reproducibility: pin, Python version, README | done | T14, owner checks Nuvolos | sonnet, medium | week of 14 Dec | no |
+| T14 | Wire figures into paper/ and check them in CI | done | T13, author adds SIAM template | sonnet, medium | 13 Dec | no |
+| T15 | Reproducibility: pin, Python version, README | done | T14, author checks Nuvolos | sonnet, medium | week of 14 Dec | no |
 | T17 | Generated results report (`figures/report.md`) | done | T13 | sonnet, medium | none | yes |
-| T16 | Final freeze: executed notebooks, number check | todo | T15, owner's paper draft | haiku, low | 20 Dec | no |
+| T16 | Final freeze: executed notebooks, number check | todo | T15, author's paper draft | haiku, low | 20 Dec | no |
+| T18 | Submission cleanup: documentation, code comments, notebooks, tests | in progress | none | sonnet, medium | 20 Dec | no |
 
 Tasks run in the row order of this table, not in id order. Why this order where it is not obvious: T03 runs before T02 because the September snapshot can be overwritten at the next register update. T09 comes before T10 because the heating run is never cut. T11 runs before T12 because the GP is not cuttable.
 
 ## Tasks
 
 **T01 Bring SPEC.md up to date.** Goal: SPEC matches what is verified.
-Files: SPEC.md. Acceptance: status line states what Gauthier confirms (ask; do not write "approved" otherwise); risk 2 replaced by the verified roof facts (2023 release, 12.5% of residential buildings without record, upper-case columns); baseline 1 finding added (test ROC AUC 0.48, inverted U in yield, adoption 8.6% for one dwelling vs 3.9% for four or more; GKAT 1020 8.5%, 1030 4.6%, 1040 4.2%). No other section changed.
+Files: SPEC.md. Acceptance: status line states what the author confirms (ask; do not write "approved" otherwise); risk 2 replaced by the verified roof facts (2023 release, 12.5% of residential buildings without record, upper-case columns); baseline 1 finding added (test ROC AUC 0.48, inverted U in yield, adoption 8.6% for one dwelling vs 3.9% for four or more; GKAT 1020 8.5%, 1030 4.6%, 1040 4.2%). No other section changed.
 
 **T02 Tariff extract from LINDAS.** Goal: `tariffs_fr.parquet` committed, one row per `bfs_nr` x `year`.
 Files: code/01_get_data.py, data/processed/tariffs_fr.parquet, data/processed/sources.json, tests/test_data.py.
@@ -57,7 +58,7 @@ Acceptance: unit test where a neighbour PV dated T + 1 day is not counted and on
 
 **T05 Final building table.** Goal: the 22 Nov building table: roof aggregates, neighbour share, tariff, labels, ids for CV and maps.
 Files: code/03_features.ipynb, data/processed/model_table.parquet, figures/table_pool_filters.tex, tests/test_data.py.
-Facts: tariff known at T is the year T+1 price (ElCom publishes next-year tariffs by end of summer): 2022 for train, 2024 for test; record this in decisions.md and flag it in the PR for Gauthier. Missing tariff rows (found in T02): 2056 Fétigny-Ménières and 2239 Grolley-Ponthaux in every year, and 2138 Jaun in 2022 only (1,464 population buildings in 2022, 1,141 in 2024). The raw answer (data/raw, or re-run `python code/01_get_data.py tariffs`) holds pre-merger numbers 2016, 2027, 2200, 2217, 2259, 2260, all under operator 609 at the canton median in 2022 and 2024, so fill the three municipalities with the canton median of the year and set a `tariff_filled` flag; do not build a merger mapping. The price level shifts between cut-offs (median 21.2 in 2022, 32.4 in 2024), so the feature is `tariff_dev` = total minus the canton median of that year (keep `tariff_total` as an id-like column, not a model feature); record this in decisions.md. Add `ggdenr`, `gkode`, `gkodn` as id columns (not features).
+Facts: tariff known at T is the year T+1 price (ElCom publishes next-year tariffs by end of summer): 2022 for train, 2024 for test; record this in decisions.md and flag it in the PR for the author. Missing tariff rows (found in T02): 2056 Fétigny-Ménières and 2239 Grolley-Ponthaux in every year, and 2138 Jaun in 2022 only (1,464 population buildings in 2022, 1,141 in 2024). The raw answer (data/raw, or re-run `python code/01_get_data.py tariffs`) holds pre-merger numbers 2016, 2027, 2200, 2217, 2259, 2260, all under operator 609 at the canton median in 2022 and 2024, so fill the three municipalities with the canton median of the year and set a `tariff_filled` flag; do not build a merger mapping. The price level shifts between cut-offs (median 21.2 in 2022, 32.4 in 2024), so the feature is `tariff_dev` = total minus the canton median of that year (keep `tariff_total` as an id-like column, not a model feature); record this in decisions.md. Add `ggdenr`, `gkode`, `gkodn` as id columns (not features).
 Acceptance: `tariff_total` and `tariff_dev` have no missing value; `tariff_dev` is 0 for at least 100 municipalities per cut-off; pool-filter table shows, at the train cut-off, 67,482 at risk, 4,049 new builds (21.7%), 5,567 without roof record (5.0%), 1,294 small roof (4.4%), 56,572 kept (8.6%), plus the same for test; pool sizes 56,572 and 51,725 unchanged.
 
 **T06 Baseline 2.** Goal: rank by neighbour PV share at 250 m (declared here, not chosen on test).
@@ -71,7 +72,7 @@ Acceptance: test that `grouped_cv` never puts one municipality in two folds; tes
 
 **T08 Bootstrap intervals.** Goal: 95% percentile intervals for every test metric.
 Files: code/helpers.py, tests/test_helpers.py, code/05_figures.ipynb, figures/metrics.csv.
-Facts: resampling unit is Gauthier's call before the task starts (default: municipality clusters, because neighbour shares correlate within municipality). B = 200, seed 0, same draws for all models.
+Facts: resampling unit is the author's call before the task starts (default: municipality clusters, because neighbour shares correlate within municipality). B = 200, seed 0, same draws for all models.
 Acceptance: columns `<metric>_lo`, `<metric>_hi` for capture_5, capture_10, roc_auc, avg_precision on test rows; unit test that intervals contain the point estimate on a toy case and are reproducible with the seed; 05 under 2 minutes; CI green.
 
 **T09 Heating sensitivity run.** Goal: `lasso_heating` rows, reported as a leakage-contaminated upper bound.
@@ -107,7 +108,7 @@ Acceptance: test that every path referenced in paper/*.tex exists in figures/; C
 Files: requirements.txt, code/01_get_data.py, .github/workflows/ci.yml, pyproject.toml, README.md.
 Facts: stage 01 uses `datetime.UTC` (3.11+): use `timezone.utc` if Nuvolos is older. Pin exact versions that work there; set CI to the Nuvolos Python version.
 Acceptance: CI green on pinned versions; README has run order, measured runtime and machine, data sources with licences; timed run of 02 to 05 under 15 minutes pasted in the PR.
-Status: done 2026-12-09 (pins re-chosen for Python 3.11: numpy 2.4.6, scipy 1.17.1; CI on 3.11; stages 02 to 05 byte-identical on 3.11 and 3.13). Earlier status: pins, README and `docs/data_sources.md` done. Open: the owner reports the Python version and CPU of the Nuvolos workspace (CI is at 3.12; change it and the pins only if Nuvolos differs); a timed run of 02 to 05 (CI job time is the only total so far); the owner reads the licence texts marked "not verified" in `docs/data_sources.md`. The `datetime.UTC` line in stage 01 is unchanged (needs 3.11+).
+Status: done 2026-12-09 (pins re-chosen for Python 3.11: numpy 2.4.6, scipy 1.17.1; CI on 3.11; stages 02 to 05 byte-identical on 3.11 and 3.13). Earlier status: pins, README and `docs/data_sources.md` done. Open: Python version and CPU of the Nuvolos workspace to be reported (CI is at 3.12; change it and the pins only if Nuvolos differs); a timed run of 02 to 05 (CI job time is the only total so far); the licence texts marked "not read" in `docs/data_sources.md` are to be read at the source. The `datetime.UTC` line in stage 01 is unchanged (needs 3.11+).
 
 **T17 Generated results report.** Goal: a plain-language run report written by stage 05 from the numbers the pipeline computes, for the author and the marker (not paper text).
 Files: code/helpers.py (`build_report`, `gap_verdict`, `spatial_verdict`, `hit_rate_and_lift`), code/05_figures.ipynb, tests/test_helpers.py, tests/test_data.py, figures/report.md, figures/README.md, README.md, SPEC.md, .github/workflows/ci.yml, docs.
@@ -116,9 +117,13 @@ Status: done.
 
 **T16 Final freeze.** Goal: the graded commit shows results and the numbers match.
 Files: code/02_clean.ipynb to code/05_figures.ipynb (executed in place, per decisions.md), README.md (recording link).
-Acceptance: notebooks executed top to bottom on fresh kernels; every number in paper/ checked against figures/ and mismatches listed for Gauthier (no edits to his text); CI green.
+Acceptance: notebooks executed top to bottom on fresh kernels; every number in paper/ checked against figures/ and mismatches listed for the author (no edits to the author's text); CI green.
 
-## Owner tasks (not for AI sessions)
+**T18 Submission cleanup.** Goal: every text in the repository reads as documentation for the marker (what each file is for and why), with no notes addressed to the author and no development-process jargon; no number, method or claim changes.
+Parts, one PR each: (a) documentation (README, SPEC, CLAUDE, TASKS, docs/, figures/README, paper/README); (b) comments and docstrings of `code/helpers.py` and `code/01_get_data.py`; (c) notebook markdown cells and the text templates of `figures/report.md` (`helpers.build_report`); (d) test docstrings and comments.
+Acceptance: `pytest` and `ruff check .` pass; CI regeneration diff unchanged (no committed output moves).
+
+## Author tasks (not delegated to the AI assistant)
 
 | What | Blocks |
 |---|---|
@@ -144,10 +149,10 @@ Acceptance: notebooks executed top to bottom on fresh kernels; every number in p
 | 7: PCA + k-means | T12 |
 | 8: heating sensitivity | T09 |
 | 9: register-lag check | T03 |
-| 10: figures, tables, paper/ | T13, T14, owner (text) |
+| 10: figures, tables, paper/ | T13, T14, author (text) |
 | Metrics with bootstrap intervals | T08 |
 | Acceptance 1: pytest incl. leakage tests | existing pool test, T04 |
-| Acceptance 2: 02 to 05 fresh kernel, no network, < 15 min | CI, T15, owner (Nuvolos run) |
+| Acceptance 2: 02 to 05 fresh kernel, no network, < 15 min | CI, T15, author (Nuvolos run) |
 | Acceptance 3: metrics.csv regenerated and equal, all rows | T06 to T10, CI diff |
 | Acceptance 4: paper figures exist and are rewritten | T13, T14 |
-| Risks 1, 2, 7, 8 | T03, T01, owner, T15 |
+| Risks 1, 2, 7, 8 | T03, T01, author, T15 |

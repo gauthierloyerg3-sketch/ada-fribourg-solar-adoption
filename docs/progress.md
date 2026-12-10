@@ -1,106 +1,93 @@
-# Progress
+# Development log
 
-Newest on top.
+Dated entries, newest first: what was done, what was found, and open items.
+
 ## 2026-12-10 (Claude Code setup)
 - Done: `.claude/hooks/protect_extracts.py` (PreToolUse on Bash and file edits) blocks stage 01 unless run with `plants_2026_09` or `tariffs` only, edits of `pv_fr`, `buildings_fr`, `roofs_fr`, and `rm`/`mv` on them; 28 tests in `tests/test_hooks.py`; `/repro-check` skill (stages 02 to 05, timings, CI-output diff, pytest, ruff). `pytest`: 102 passed. Only a real run of 01 (script as command, or first argument of python) is checked; cat, grep, git diff on it pass (reviewer finding).
 - Found: hook verified live in a session (blocked `rm` on a frozen name) and under system Python 3.9. Repro run of 2026-12-10: 151 s, CI-checked outputs unchanged.
-- Next: owner runs `/repro-check` in Nuvolos (week of 14 Dec).
+- Open: run `/repro-check` in the course workspace (Nuvolos) (week of 14 Dec).
 
-## 2026-12-09 (T15, done)
+## 2026-12-09 (reproducibility on Python 3.11)
 - Done: pins re-chosen for Python 3.11 (numpy 2.4.6, scipy 1.17.1; one set, no markers), CI to 3.11, README install and runtime lines, TASKS and decisions updated. Fresh venvs on 3.11.18 and 3.13.18: install, `ruff check .`, `pytest` (74 passed) green.
 - Found: stages 02 to 05 on fresh kernels change no committed file on either Python (not even PDFs). Timings 3.11: 02 3 s, 03 4 s, 04 285 s, 05 94 s (6 min 26 s); 3.13: 3, 4, 317, 84 s.
-- Next: owner reports Nuvolos CPU and runs the reproduction test (week of 14 Dec); T16 freeze.
+- Open: Nuvolos CPU not reported; reproduction test in Nuvolos (week of 14 Dec).
 
-## 2026-11-15 (T17)
+## 2026-11-15 (generated results report)
 - Done: `helpers.build_report` (+ `gap_verdict`, `spatial_verdict`, `hit_rate_and_lift`), final section of 05 writes `figures/report.md` and displays it, tests (verdicts, section order, losing model, determinism, headline table equals `metrics.csv`), CI diff and `figures/README.md` index extended.
 - Found: report is byte-identical on a second run; existing `.tex`, CSVs and `data/processed` unchanged. Headline: LASSO beats both baselines (capture at 10% 0.195, lift 1.95), nets add nothing detectable, no spatial structure on test (p 0.417); 1 of 14 verdicts differs on `y_2024` (`mlp` below LASSO on ROC AUC by 0.008).
-- Next: T15 open items (Nuvolos Python and CPU); owner reads the report against the paper numbers.
+- Open: check the report against the paper numbers once the text exists.
 
-## 2026-11-14 (T15, part)
+## 2026-11-14 (pinned requirements, README, data sources)
 - Done: `requirements.txt` pinned with `==` (numpy 2.5.4, scipy 1.18.1, pandas 3.1.1, pyarrow 26.0.1, scikit-learn 1.9.1, matplotlib 3.11.2, nbconvert 7.17.2, ipykernel 7.4.0, pytest 9.2.0, ruff 0.17.5), test that every line is pinned; fresh venv (Python 3.13): install and `pytest` pass (65 tests); every pin has a Python 3.12 wheel. README rewritten (run order, runtime, machine, sources, reproducibility, AI use); `docs/data_sources.md` with URL, version, terms and citation per source.
 - Found: terms read at the source: plants and roofs "Opendata BY: Open use. Must provide the source." (geocat.ch); GWR `license.pdf` inside `fr.zip` (free use, commercial allowed, source required); ElCom cube licence `Open-Use` (LINDAS). opendata.swiss returned 403, so its terms page is not read. Transitive dependencies are not pinned. Stages not re-run.
-- Next: owner reports the Nuvolos Python and CPU; then CI version and pins are confirmed or changed; timed run; T15 stays `in progress` until then.
+- Open: Nuvolos Python and CPU; timed run of stages 02 to 05 there (CI version and pins to be confirmed or changed accordingly).
 
-## 2026-11-14 (T14)
+## 2026-11-14 (paper skeleton)
 - Done: `paper/main.tex` skeleton (course headings in order, 19 floats from `figures/`, placeholder captions, no prose), `paper/README.md`, `tests/test_paper.py` (paths exist, every listed output used, heading order, no-prose guard), CI diff on all `figures/*.tex` plus three CSVs, separate `paper` LaTeX job.
 - Found: SIAM site returns 403 from the session; class not included, `main.tex` falls back to `article`. LaTeX not compiled locally.
-- Next: owner drops `siamart220329.cls` into `paper/` and sets `ENFORCE_NO_PROSE = False` when writing; T15.
+- Open: the SIAM class file is to be placed in `paper/`; `ENFORCE_NO_PROSE` is set to False when the paper text is written.
 
-## 2026-11-14 (T13)
+## 2026-11-14 (paper figures and tables)
 - Done: every paper table and figure written by code. 05: `table_metrics.tex` and `table_metrics_rank.tex` (capture at 5%/10%; ROC AUC and average precision, `value [low, high]`), same for the 2024-only label (`_2024`), `table_adoption_by_type.tex`, `adoption_by_yield.pdf`, `adoption_by_neighbour_share.pdf`, `map_adoption.pdf` (801 cells of 1 km with at least 10 buildings, test), `lasso_cv.pdf`, restyled `capture_curve.pdf`. 04 (coefficient cell only): `lasso_cv.csv`, readable labels in `table_lasso_coef.tex` (25 largest of 44) and `table_lasso_coef_full.tex`. `helpers.MODEL_LABELS`, `feature_label`, `format_interval`, `latex_escape` with tests; `figures/README.md` index with a test that it matches the folder. No number moved: `metrics.csv`, predictions, GP and segment files identical; 04 about 3.5 min, 05 about 80 s; second run of 05 gives byte-identical files.
 - Found: yield inverted U on both pools (deciles 1 and 9-10 about 5-6%, 8.6-10% between). Adoption rises with the neighbour share quintile (test 3.8% to 11.1%). 4 or more dwellings: 2.9% train, 3.9% test; category 1030/1040 about 4%. Largest LASSO term: three or more dwellings (gklas 1122), -0.388.
-- Next: T14 (wire figures into paper/).
 
-## 2026-11-14 (T12)
+## 2026-11-14 (segments)
 - Done: descriptive segments (10 standardised traits, PCA, k-means) fitted on train, applied to test; `segments.parquet`, `segments_summary.csv` (04), `table_segments.tex`, `pca_segments.pdf` (05); test `test_segments_have_the_keys_of_model_table`. No existing output changed; 04 about 3.5 min, 05 about 80 s; two runs of 04 give identical segment files.
 - Found: silhouette 0.173 / 0.200 / 0.194 / 0.174 (k = 3 to 6), k = 4 chosen, weak structure (under 0.25). Stability ARI 0.997. Test adoption: segment 2 (small suitable-roof houses, high suitable share) 10.0%, segment 4 (apartment blocks, 5.6 dwellings) 3.6%, segment 1 7.8%, segment 3 (large old buildings, many mixed categories) 5.8%. Segment 4 is nearly the 4+ dwellings bin (95%), so it largely relabels one variable.
-- Next: T13 (paper figures and tables).
 
 
-## 2026-11-13 (T11)
+## 2026-11-13 (Gaussian process on residuals)
 - Done: GP on LASSO residuals per 500 m cell. Platt scaling on train (slope 1.028, intercept -2.367; mean `p_cal` 0.086 train, 0.094 test against rates 0.086 and 0.078), cells with at least 10 buildings (1,234 test, 1,280 train; 7,161 and 7,217 buildings dropped), `ConstantKernel * RBF + WhiteKernel` with known per-cell sampling variance, null model, neighbour-correlation permutation check. `helpers.grid_cell` with test; `gp_cells.parquet`, `gp_summary.csv` (04), `gp_residual_map.pdf` (05). Existing scores, metrics and tables unchanged; GP fit about 25 s, 04 about 2.8 min.
 - Found: nothing detectable on the test split: log ML gain over the null 0.5, signal sd 0.002 with the length scale at the 50 km bound, white noise at its lower bound, neighbour correlation 0.009 (permutation p 0.42). In-sample (train) there is a small cell-level signal: gain 14.4 log units, signal sd 0.023, length scale 0.53 km (about one cell, so not a smooth surface), neighbour correlation 0.149 (p 0.001). Test mean residual -0.018 is the base-rate shift.
-- Next: T12 (PCA and k-means segments).
 
-## 2026-11-13 (T10)
+## 2026-11-13 (small neural networks)
 - Done: `mlp` (16) and `mlp_wide` (32, 16) in 04 on the `lasso` feature matrix, unweighted, scores at 4 decimals; 05 adds both to `metrics.csv` and the gap table, `mlp` to the capture curve. Stopping rule: 60 epochs on 80% of the train municipalities, best validation ROC AUC epoch, refit on the whole train split (best epoch 18 and 9). The first version used scikit-learn's accuracy-based `early_stopping` (stopped after 12 iterations, under-fitted, in-sample AUC 0.609 and 0.654) and was replaced on train-side evidence. Existing rows, scores and tables unchanged.
 - Found: the networks match the LASSO within noise. Test y: capture_10 0.194 (`mlp`), 0.192 (`mlp_wide`) against 0.195 (`lasso`); ROC AUC 0.661, 0.661 against 0.664; gaps to `lasso` (ROC AUC) -0.003 [-0.009, 0.001] and -0.004 [-0.009, 0.001]. In-sample AUC 0.701 and 0.709 against 0.682, so they fit train slightly better without generalising better. Fits identical across processes.
-- Next: T11 (GP on LASSO residuals).
 
-## 2026-11-13 (T09)
+## 2026-11-13 (heating sensitivity run)
 - Done: `lasso_heat_source` and `lasso_heat_date` (same pipeline and C = 0.1 as `lasso`, no second CV) in 04; heating travels in `heating_clean.parquet` (02) and `heating_features.parquet` (03) and enters only through `helpers.fit_features(..., extra=...)`, the main path still refuses it; `heat_source_group` helper; `figures/table_heating_leak.tex` (03); gap rows in `table_model_gaps.tex`; tests. Main files, `lasso` scores and old metrics rows unchanged.
 - Found: leak is large: adoption 15.3% (train) and 13.1% (test) when the heating record is dated after the cut-off, 6.1% and 7.1% otherwise. Test y: ROC AUC 0.664 (lasso), 0.720 (`lasso_heat_source`), 0.720 (`lasso_heat_date`); capture_10 0.195, 0.245, 0.253. `heat_source` alone carries the gain (heat pump 17.8% and undetermined 13.6% adoption in the train pool, oil 3.5%), the date flag adds little on top. 04 about 130 s, 02 to 05 about 3.5 min.
-- Next: T10 (MLP).
 
-## 2026-11-13 (T08)
+## 2026-11-13 (bootstrap intervals)
 - Done: `helpers.cluster_bootstrap_indices` (whole municipalities drawn with replacement, `default_rng`) with tests; 05 adds `<metric>_lo` / `<metric>_hi` (2.5th and 97.5th percentiles, B = 200, seed 0, same draws for all models) on test rows, and `figures/table_model_gaps.tex` with paired gaps (capture_10, ROC AUC) for lasso vs nbr_share, lasso vs roof_yield, nbr_share vs roof_yield. Old metrics.csv columns are byte-identical.
 - Found: 119 municipalities in the test pool; replicate size 41,252 to 65,929 rows. Test y, lasso capture_10 0.195 [0.179, 0.214] and ROC AUC 0.664 [0.648, 0.678]. Paired gap lasso minus nbr_share: capture_10 0.064 [0.048, 0.079], ROC AUC 0.066 [0.054, 0.079], so the LASSO beats both baselines by more than the sampling noise on the test pool. Municipality clustering widens the lasso capture_10 interval to 0.035 against 0.020 for a plain building bootstrap. 05 takes about 40 s; two runs give identical files.
-- Next: T09 (heating sensitivity run).
 
-## 2026-11-13 (T07)
+## 2026-11-13 (LASSO)
 - Done: `helpers.fit_features`, `apply_features` (51 standardised columns, heating columns raise) and `grouped_cv` (GroupKFold on `ggdenr`) with tests; `lasso` model in 04 (L1 logistic, `balanced`, grouped 5-fold CV over 10 C on a log grid, refit on train); `figures/table_lasso_coef.tex`; `lasso` rows in `metrics.csv`; capture curve with three models.
 - Found: chosen C = 0.1 (top of the grid, on a plateau: mean CV AUC 0.6777, SE 0.0024), 44 of 51 coefficients non-zero; one-SE C = 0.0046 gives 31. Test y: capture_10 0.195 (nbr_share 0.131, random 0.10), ROC AUC 0.664, AP 0.129; test y_2024: capture_10 0.210, AUC 0.675; train (in-sample) AUC 0.682. 04 takes about 100 s (CV fit about 100 s), 02 to 05 about 115 s; two runs give identical files. Scores are not calibrated (mean 0.48 on test against 0.078 observed).
-- Next: T08 (bootstrap intervals).
 
-## 2026-11-13 (T06)
+## 2026-11-13 (baseline 2)
 - Done: `nbr_share` model (score = `nbr_pv_share_250`) in 04, which now builds one frame per model and writes one sorted `predictions.parquet` (scores float64, 6 decimals); 05 sorts by (split, model, egid) before scoring so ties are broken deterministically.
 - Found: test y capture_10 0.131 (random 0.10, roof_yield 0.073), ROC AUC 0.598, AP 0.099; test y_2024 capture_10 0.133, AUC 0.607; train AUC 0.591. Rounding to 6 decimals left the `roof_yield` rows unchanged. 3,621 distinct scores on test (8% of buildings at 0), but reversing the tie order leaves capture_10 unchanged (0.130846 / 0.133058).
-- Next: T07 (LASSO).
 
-## 2026-11-13 (T05)
+## 2026-11-13 (final building table)
 - Done: `tariff_total`, `tariff_filled`, `tariff_dev` (year T+1 H4 price minus canton median of that year) and id columns `ggdenr`, `gkode`, `gkodn` in `model_table.parquet`; `helpers.pool_status` (reason per building, `build_pool` now uses it); `figures/table_pool_filters.tex`; tests.
 - Found: pool sizes 56,572 / 51,725, earlier columns and metrics.csv unchanged; filter table matches the baseline-1 numbers (new builds adopt 21.7% train and 27.9% test, no roof 5.0% / 5.4%, small roof 4.4% / 3.7%). 3 municipalities filled in train (1,136 pool buildings), 2 in test (784); 88% of pool buildings sit at the canton median (tariff_dev 0), so the tariff effect rests on about 12% of buildings in 6 to 7 price groups.
-- Next: T06 (baseline 2).
 
-## 2026-11-13 (T04)
+## 2026-11-13 (neighbour PV share)
 - Done: `helpers.neighbour_pv_share` (cKDTree, count and share, self excluded) and `helpers.has_pv_by` (shared `<= T` rule); `nbr_n_100`, `nbr_pv_share_100`, `nbr_n_250`, `nbr_pv_share_250` in `model_table.parquet` (population buildings as neighbours, PV dated <= T); unit tests and a brute-force data test on 100 sampled pool buildings per cut-off.
 - Found: pool sizes and all earlier columns unchanged; metrics.csv identical; stage 03 runs in about 3 s. Mean share at 250 m 0.111 (train) and 0.186 (test); 1% of pool buildings have no neighbour within 250 m, 4.4 to 4.5% within 100 m. Adoption rises from 4.6% (lowest share quintile) to 11.7% (highest) in train.
-- Next: T05 (final building table).
 
-## 2026-11-13 (T02)
+## 2026-11-13 (tariff extract)
 - Done: `01_get_data.py tariffs` (SPARQL POST to LINDAS, H4 standard, 2020-2025, raw CSV in data/raw); `tariffs_fr.parquet` (697 rows, one per `bfs_nr` x `year`, mean over operators, `n_operators`); `sources.json` tariff entry (query hash); 3 tests in test_data.py.
 - Found: 2024 has 119 rows, 117 municipalities, 4 operators, 7 distinct totals, median 32.402 Rp/kWh (as expected). GWR numbers 2056 and 2239 have no tariff row in 2024; 2022 also lacks 2138 (Jaun). 1,141 population buildings (2024) and 1,464 (2022) have no tariff. The cube holds 2027 tariffs today, so the year T+1 tariff is known at the end of year T.
-- Next: T04 (neighbour PV share).
 
-## 2026-11-13 (T03)
+## 2026-11-13 (September plant snapshot)
 - Done: `01_get_data.py` takes source names (default all) and ran only `plants_2026_09`; `pv_fr_2026_09.parquet` (22,082 FR PV plants) and its `sources.json` entry; register-lag table in `03_features.ipynb` -> `figures/table_register_lag.tex`.
 - Found: the older file is the register as of 2026-09-14 (zip entries), published 2026-09-16; its latest start date is 2026-07-24. First installations on population buildings, September vs November file: 2022 2,339 vs 2,340; 2023 3,714 vs 3,722; 2024 3,385 vs 3,395; 2025 1,793 vs 1,839 (+46, +2.5%). Overall FR PV starts in 2025: 2,011 vs 2,063 (the documented figure).
-- Next: T02 (tariff extract from LINDAS).
 - Found (lag by start quarter, all FR PV plants): the November file adds 1 to 2% to each of 2025 Q1 to Q3, 6% to 2025 Q4, 15% to 2026 Q1 and 50% to 2026 Q2, against 0.1 to 0.5% for 2024 quarters. Registration is mostly complete about three quarters after start-up, so most of the 2025 drop is real and the undercount sits in 2025 Q4.
 
-## 2026-11-13 (task plan)
-- Done: TASKS.md (16 sequential tasks) merged; T01 done (SPEC.md brought up to date); phase gates removed.
+## 2026-11-13 (development plan)
+- Done: development plan `TASKS.md` (16 sequential tasks); SPEC.md brought up to date; phase gates removed.
 - Found: nothing new.
-- Next: T03 (September plant snapshot and register-lag table), then T02, T04, T05.
 
 ## 2026-11-13 (walking skeleton)
 - Done: baseline 1 (rank by roof electricity yield) through all five stages; helpers `first_pv_date`, `build_pool`, `make_label`; tests on the helpers and on the committed data; CI runs notebooks 02 to 05 and diffs `figures/metrics.csv`.
 - Found: roof file columns are upper case (`GWR_EGID`, `KLASSE`, `FLAECHE`, `STROMERTRAG`); 12.5% of the 76,171 residential buildings have no roof record. Roof yield does not beat random on the test (ROC AUC 0.48, capture at 5% of 3.6%): adoption peaks in the middle of the yield range and falls for the largest roofs.
 - Found (filters, train cut-off): of 67,482 at-risk buildings, 4,049 new builds are dropped (21.7% adopt), 5,567 without a roof record (5.0% adopt) and 1,294 with a small roof (4.4% adopt); the 56,572 kept adopt at 8.6%.
 - Open: stage 01 needs Python 3.11 or later (`datetime.UTC`); check against Nuvolos.
-- Next: baseline 2 (neighbour PV share), then tariffs and LASSO.
 
 ## 2026-11-13
 - Done: spec interview and SPEC.md; data sources checked (the plant register has EGID); repo setup files.
 - Found: register lag in 2025; heating-date leakage; tariffs nearly constant. See docs/decisions.md.
-- Next: walking skeleton (baseline 1, roof yield, through all five stages). Open items: add docs/proposal.md, confirm `.claude/` with the TA, check the Nuvolos Python version, open the 1.5 GB roof file.
+- Open: `docs/proposal.md` not in the repo; `.claude/` to be confirmed with the TA; Nuvolos Python version not verified.

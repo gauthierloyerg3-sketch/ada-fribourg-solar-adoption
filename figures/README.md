@@ -1,6 +1,6 @@
 # Index of figures/
 
-Index for the author, not paper text. Every file in this folder is listed once; `tests/test_data.py` fails if the list and the folder differ. Stage numbers refer to `code/` (03 = `03_features.ipynb`, 04 = `04_model.ipynb`, 05 = `05_figures.ipynb`). Paper outputs are aggregated (rates by group, grid cells with at least 10 buildings, metrics); nothing is per building.
+Index of every file in this folder: what it shows and which stage writes it. Every file in this folder is listed once; `tests/test_data.py` fails if the list and the folder differ. Stage numbers refer to `code/` (03 = `03_features.ipynb`, 04 = `04_model.ipynb`, 05 = `05_figures.ipynb`). Paper outputs are aggregated (rates by group, grid cells with at least 10 buildings, metrics); nothing is per building.
 
 | File | Shows | Stage |
 |---|---|---|

@@ -1,14 +1,14 @@
 # SPEC: PV adoption in Fribourg residential buildings (v1)
 
-Status: approved by Gauthier on 2026-11-13. Not yet checked against the approved proposal, because `docs/proposal.md` is not in the repo.
+Status: approved 2026-11-13. Not checked against the course proposal, which is not part of this repository.
 
 ## Goal
 Rank Fribourg residential buildings by their probability of a first photovoltaic (PV) installation within two years, using public data only, and report which building traits carry the ranking. Evaluation is out-of-time.
 
 ## Users
-- **Marker** (professor, TA): fresh clone in Nuvolos, follows the README, regenerates every figure and table of the paper.
-- **Gauthier**: author; writes the paper; defends the choices and the numbers in the recording.
-- **AI sessions**: draft code, one small PR at a time, each with a note of at most 8 lines (what, why, key numbers, technical keywords). Detail on request only.
+- **Reader / marker** (professor, TA): clones the repository in the course workspace (Nuvolos), follows the README and regenerates every figure and table of the paper.
+- **Author** (Gauthier Loyer): writes the paper and is responsible for the choices and the numbers.
+- **AI assistance**: used to draft code, tests and documentation; declared in the paper appendix and logged in `docs/ai_log.md`. The paper text is the author's.
 
 ## Definitions
 - **Population**: buildings in the federal building register (GWR), canton FR, status existing (`GSTAT` 1004), category residential (`GKAT` 1020, 1030, 1040). 76,171 buildings.
@@ -27,7 +27,7 @@ Rank Fribourg residential buildings by their probability of a first photovoltaic
 7. PCA + k-means: building segments, descriptive only.
 8. Heating sensitivity run: main model plus heating variables, reported as an upper bound contaminated by leakage.
 9. Register-lag check: compare the September and November 2026 plant files.
-10. Figures and tables for the paper; `paper/` holds the SIAM LaTeX source, written by Gauthier.
+10. Figures and tables for the paper; `paper/` holds the SIAM LaTeX source, written by the author.
 
 Metrics on the test pool: share of adopters captured in the top 5% and 10% of the ranking (versus random and both baselines), ROC AUC, average precision, with bootstrap intervals. A model that does not beat the baselines is a valid result.
 
@@ -87,9 +87,9 @@ Raw downloads go to `data/raw/` (git-ignored). Everything below is committed in 
 4. **Tariff and heating effects are not identified** (see verified facts). The paper must say so.
 5. **Same buildings in train and test.** The test is out-of-time, not out-of-sample across buildings. Train is the 2022-23 boom, test is after it.
 6. **GP size.** Hectare cells probably give far more than the ~3,000 points an exact GP handles on a small CPU; expect 500 m or 1 km cells.
-7. **Unregistered systems.** The 50-building aerial-photo check is manual work for Gauthier.
+7. **Unregistered systems.** The 50-building aerial-photo check is manual work by the author.
 8. **Environment.** Nuvolos Python version and CPU are unverified. The opendata.swiss API returns 403 from the cloud sessions; tariffs come from LINDAS instead. Two GWR municipality numbers (2056, 2239) have no tariff row.
-9. **Time.** Five weeks at 60% employment; first milestone (building table) is 22 November.
+9. **Time.** Five weeks of part-time project work; first milestone (building table) is 22 November.
 
 ## Acceptance test (proves v1)
 On a fresh clone in Nuvolos:
