@@ -310,7 +310,8 @@ def test_features_drop_constant_column_and_group_rare_levels():
 
 
 def test_features_have_no_forbidden_or_heating_columns():
-    """Identifiers, labels, location and register heating columns never reach the main model."""
+    """Ids, labels, raw coordinates, municipality number, raw tariff level and heating
+    columns never reach the main model (location enters only through derived features)."""
     train = make_model_table()
     x = apply_features(train, fit_features(train))
     forbidden = {"egid", "cutoff", "split", "y", "y_2024", "ggdenr", "gkode", "gkodn"}
