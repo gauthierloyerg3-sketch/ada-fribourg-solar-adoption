@@ -1,9 +1,10 @@
 # AI log
 
-Feeds the declaration of tools in the paper appendix.
+Log of the requests made to the AI coding assistant (Claude Code) and the files each one touched. It feeds the declaration of tools in the paper appendix.
 
 | Date | Asked | Files touched |
 |---|---|---|
+| 2026-12-10 | Submission cleanup of documentation (README, SPEC, CLAUDE, TASKS, docs/, figures index, paper README): neutral wording for the marker, no notes addressed to the author | README.md, SPEC.md, CLAUDE.md, TASKS.md, docs/data_sources.md, docs/decisions.md, docs/progress.md, docs/ai_log.md, figures/README.md, paper/README.md |
 | 2026-12-10 | Claude Code setup: PreToolUse hook that blocks rewriting the frozen register extracts, `/repro-check` skill | .claude/hooks/protect_extracts.py, .claude/settings.json, .claude/skills/repro-check/SKILL.md, tests/test_hooks.py, docs/ |
 | 2026-11-15 | T17: generated results report (`build_report` and verdict helpers, final section of 05, tests, CI diff and index wiring, docs) | code/helpers.py, code/05_figures.ipynb, tests/test_helpers.py, tests/test_data.py, figures/report.md, figures/README.md, README.md, SPEC.md, TASKS.md, .github/workflows/ci.yml, docs/decisions.md, docs/progress.md, docs/ai_log.md |
 | 2026-11-14 | T15 (part): exact pins in requirements.txt with a test, fresh-environment check, README rewrite, licence lookup for the four data sources | requirements.txt, README.md, docs/data_sources.md, tests/test_data.py, TASKS.md, docs/progress.md, docs/ai_log.md, docs/decisions.md |

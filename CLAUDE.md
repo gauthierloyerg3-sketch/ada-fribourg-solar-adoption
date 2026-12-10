@@ -1,3 +1,5 @@
+Project instructions for the AI coding assistant (Claude Code); declared in the paper appendix.
+
 # Mission
 Individual semester project for Advanced Data Analytics (HEC Lausanne, Master in Finance, autumn 2026).
 Rank Fribourg residential buildings by the probability of a first PV installation within two years, with public data only.
@@ -78,7 +80,7 @@ Cut order if late: neural net first, then k-means. Never the baselines or the ou
 
 # Working style
 - Reader is an expert (Master in Finance; strong in statistics and regression): explanations are terse and use the technical keywords.
-- Gauthier works 60% alongside two courses: prefer the smallest step that moves the project forward and flag scope creep.
+- Prefer the smallest step that moves the project forward and flag scope creep.
 - Be direct when an idea is weak or a result is not what it seems.
 - Report the numbers that matter, not whole outputs.
 - State each method's assumptions and check them on the data.
