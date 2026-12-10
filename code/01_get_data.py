@@ -2,15 +2,18 @@
 
 Drafted with an AI assistant, see docs/ai_log.md.
 
-This is the only stage that touches the network. Run from the repository root:
+This is the only stage that touches the network; stages 02 to 05 read only the committed
+extracts. Run from the repository root:
     python code/01_get_data.py                      # all sources
     python code/01_get_data.py plants_2026_09       # one source only
 
-Sources: plants, buildings, roofs, plants_2026_09, tariffs. Buildings and roofs depend
-on each other (roofs are filtered with the building list), so roofs needs buildings.
-Tariffs keep the municipalities of buildings_fr.parquet, so they need that file.
-A run of one source only rewrites its own outputs and updates its own entries in
-sources.json.
+Sources: plants, buildings, roofs, plants_2026_09, tariffs. Roofs are filtered with the
+building list, so a roofs run also downloads and rewrites the buildings. Tariffs keep the
+municipalities of buildings_fr.parquet, so they need that file. A run of one source only
+rewrites its own outputs and updates its own entries in sources.json (download time, size,
+SHA-256 and Last-Modified of every raw file, for provenance).
+The extracts are committed and frozen: rerunning plants, buildings or roofs would replace
+them with a newer register release and change every downstream number.
 
 Inputs (downloaded into data/raw/, skipped if already there):
     plants zip (SFOE), building register zip (FSO), roof GeoPackage zip (SFOE),
@@ -18,7 +21,7 @@ Inputs (downloaded into data/raw/, skipped if already there):
     electricity tariffs (ElCom, SPARQL query to LINDAS, answer saved as CSV).
 Outputs (data/processed/):
     pv_fr.parquet, buildings_fr.parquet, roofs_fr.parquet, pv_fr_2026_09.parquet,
-    tariffs_fr.parquet, sources.json.
+    tariffs_fr.parquet, sources.json. Their columns are listed in SPEC.md (data model).
 
 Downloaded files are untrusted data: they are only read, never executed.
 """
@@ -44,7 +47,8 @@ ROOFS_URL = (
     "https://data.geo.admin.ch/ch.bfe.solarenergie-eignung-daecher/"
     "solarenergie-eignung-daecher/solarenergie-eignung-daecher_2056.gpkg.zip"
 )
-# Older snapshot of the plant register (STAC asset, last updated 2026-09-16)
+# Older snapshot of the plant register (STAC asset, last updated 2026-09-16), kept to
+# measure late registration (register-lag check)
 PLANTS_SEP_URL = (
     "https://data.geo.admin.ch/ch.bfe.elektrizitaetsproduktionsanlagen/"
     "elektrizitaetsproduktionsanlagen/elektrizitaetsproduktionsanlagen_2056.csv.zip"
@@ -52,8 +56,9 @@ PLANTS_SEP_URL = (
 LINDAS_URL = "https://lindas.admin.ch/query"
 SOURCES = ["plants", "buildings", "roofs", "plants_2026_09", "tariffs"]
 
-# Tariffs of ElCom: category H4 (household, 4,500 kWh/year), standard product, 2020 to 2025.
-# All municipalities of Switzerland are fetched; canton Fribourg is kept afterwards.
+# SPARQL query for the ElCom tariffs: category H4 (household, 4,500 kWh/year), standard
+# product, 2020 to 2025. All municipalities of Switzerland are fetched; the municipalities of
+# canton Fribourg are kept afterwards (`write_tariffs`).
 TARIFF_QUERY = """\
 PREFIX d: <https://energy.ld.admin.ch/elcom/electricityprice/dimension/>
 SELECT ?period ?operator ?municipality ?total ?energy ?gridusage ?charge ?aidfee
@@ -71,8 +76,10 @@ WHERE {
   FILTER (STR(?period) >= "2020" && STR(?period) <= "2025")
 }
 """
+# Price components averaged per municipality and year in `write_tariffs`
 TARIFF_COLUMNS = ["total", "energy", "gridusage", "charge", "aidfee"]
 
+# File and table names inside the downloaded archives
 PLANTS_CSV = "ElectricityProductionPlant.csv"
 BUILDINGS_CSV = "gebaeude_batiment_edificio.csv"
 ROOFS_GPKG = "SOLKAT_DACH.gpkg"
@@ -96,12 +103,12 @@ ROOF_COLUMNS = {
 
 
 def now_utc():
-    """Current UTC time as an ISO string without microseconds."""
+    """Current UTC time as an ISO 8601 string without microseconds."""
     return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
 def sha256_of(path):
-    """SHA-256 of a file, read in 1 MB chunks."""
+    """SHA-256 hex digest of a file, read in 1 MB chunks (the files can be large)."""
     digest = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
@@ -110,7 +117,7 @@ def sha256_of(path):
 
 
 def last_modified(url):
-    """HTTP Last-Modified header of a URL (HEAD request), or None."""
+    """HTTP Last-Modified header of a URL (HEAD request), or None if absent or the request fails."""
     request = urllib.request.Request(url, method="HEAD")
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
@@ -123,8 +130,11 @@ def download(url, dest):
     """Download `url` to `dest` and return its source record.
 
     Skips the download if `dest` exists. Otherwise streams to `dest + ".part"`
-    and renames when complete. The record holds url, size, sha256,
-    last_modified and the UTC time of the download.
+    and renames when complete, so an interrupted download never leaves a
+    truncated file. The record (entry of sources.json) holds url, size in
+    bytes, sha256, last_modified and the UTC time of the download. For an
+    existing file, the time is the file's modification time and last_modified
+    comes from a HEAD request (None if it fails).
     """
     dest = str(dest)
     modified = None
@@ -155,14 +165,19 @@ def download(url, dest):
 
 
 def report(path):
-    """Print one line for an output file: name, rows, size in MB."""
+    """Print one line for an output Parquet file: name, rows, size in MB."""
     frame = pd.read_parquet(path)
     megabytes = path.stat().st_size / 1e6
     print(f"{path.name}: {len(frame)} rows, {megabytes:.1f} MB")
 
 
 def write_plants(zip_path, name="pv_fr.parquet"):
-    """Photovoltaic plants in Fribourg, without address, postcode or coordinates."""
+    """Write the photovoltaic plants of canton Fribourg to data/processed/`name`.
+
+    One row per plant: `xtf_id`, `egid` (nullable integer; the link to the building
+    register), `start_date` (NaT if unparsable), initial and total power in kW,
+    `plant_category`. Address, postcode and coordinates are not kept.
+    """
     with zipfile.ZipFile(zip_path) as z, z.open(PLANTS_CSV) as f:
         plants = pd.read_csv(f, encoding="utf-8-sig", dtype=str)
     # Photovoltaic is sub-category 2, canton Fribourg is FR
@@ -183,7 +198,12 @@ def write_plants(zip_path, name="pv_fr.parquet"):
 
 
 def write_buildings(zip_path):
-    """All GWR buildings in Fribourg, all columns as read (strings), no cleaning."""
+    """Write all building-register (GWR) buildings of Fribourg to buildings_fr.parquet.
+
+    The register download is per canton. Columns are kept as read (strings, names
+    lower-cased), without cleaning: typing and filtering happen in stage 02.
+    Returns the DataFrame (needed to filter the roofs).
+    """
     with zipfile.ZipFile(zip_path) as z, z.open(BUILDINGS_CSV) as f:
         buildings = pd.read_csv(f, sep="\t", dtype=str)
     buildings.columns = [c.lower() for c in buildings.columns]
@@ -194,7 +214,12 @@ def write_buildings(zip_path):
 
 
 def write_roofs(zip_path, buildings):
-    """Roof surfaces of buildings in buildings_fr, attributes only (no geometry)."""
+    """Write the roof surfaces of the buildings in `buildings` to roofs_fr.parquet.
+
+    Attributes only (`ROOF_COLUMNS`, no geometry), one row per roof surface, joined to
+    buildings by `egid`. The GeoPackage is read with the standard-library `sqlite3`,
+    so no GDAL install is needed.
+    """
     gpkg_path = helpers.RAW / ROOFS_GPKG
     if not gpkg_path.exists():
         with zipfile.ZipFile(zip_path) as z:
@@ -254,7 +279,12 @@ def fetch_tariffs(dest):
 
 
 def write_tariffs(csv_path):
-    """Tariffs of the municipalities in buildings_fr, one row per municipality and year."""
+    """Write tariffs_fr.parquet: one row per municipality (`bfs_nr`) and `year`.
+
+    Reads the SPARQL answer in `csv_path` and keeps the municipalities that occur in
+    buildings_fr.parquet. Where a municipality has several operators in a year, each price
+    is the mean over operators and `n_operators` counts them.
+    """
     raw = pd.read_csv(csv_path)
     # Municipality number is the last part of https://ld.admin.ch/municipality/<BFS>
     raw["bfs_nr"] = raw["municipality"].str.rsplit("/", n=1).str[-1].astype("int64")
@@ -275,6 +305,7 @@ def write_tariffs(csv_path):
 
 
 def main(selected):
+    """Run the sources named in `selected` (a subset of `SOURCES`) and update sources.json."""
     helpers.RAW.mkdir(parents=True, exist_ok=True)
     helpers.PROCESSED.mkdir(parents=True, exist_ok=True)
 
@@ -304,7 +335,7 @@ def main(selected):
     if "roofs" in selected:
         sources[roofs_zip.name] = download(ROOFS_URL, roofs_zip)
         write_roofs(roofs_zip, buildings)
-    # Tariffs come last: they are filtered with the building list written above
+    # Tariffs come last: write_tariffs filters them with buildings_fr.parquet
     if "tariffs" in selected:
         tariffs_csv = helpers.RAW / "tariffs_h4_standard_2020_2025.csv"
         sources[tariffs_csv.name] = fetch_tariffs(tariffs_csv)
