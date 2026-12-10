@@ -2,6 +2,11 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-10 (submission cleanup, part b)
+- Done: module docstring and section map in `code/helpers.py`, docstrings for every helper, extra context in `code/01_get_data.py` (inputs, outputs, frozen extracts). Comments and docstrings only: AST of both files equal to origin/main once docstrings are removed; `pytest` 102 passed, `ruff check .` clean.
+- Found: `NOT_FEATURES` in `helpers.py` is defined but not used anywhere (documented as such, not removed).
+- Open: part c (notebook markdown and report templates), part d (test comments).
+
 ## 2026-12-10 (Claude Code setup)
 - Done: `.claude/hooks/protect_extracts.py` (PreToolUse on Bash and file edits) blocks stage 01 unless run with `plants_2026_09` or `tariffs` only, edits of `pv_fr`, `buildings_fr`, `roofs_fr`, and `rm`/`mv` on them; 28 tests in `tests/test_hooks.py`; `/repro-check` skill (stages 02 to 05, timings, CI-output diff, pytest, ruff). `pytest`: 102 passed. Only a real run of 01 (script as command, or first argument of python) is checked; cat, grep, git diff on it pass (reviewer finding).
 - Found: hook verified live in a session (blocked `rm` on a frozen name) and under system Python 3.9. Repro run of 2026-12-10: 151 s, CI-checked outputs unchanged.

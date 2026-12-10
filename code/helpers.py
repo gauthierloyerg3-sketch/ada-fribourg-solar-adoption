@@ -1,5 +1,24 @@
-"""Shared functions for the pipeline stages.
+"""Shared, unit-tested logic of the pipeline (stages 02 to 05).
 
+Every function is pure: DataFrames and arrays in, values out, no file access
+except the path constants below. Sections, in file order:
+
+- Metric: `capture_at_k` (share of adopters in the top k of a ranking; stages 04, 05).
+- Pool and label (stage 03): `first_pv_date`, `lookup_first_pv`, `pool_status`,
+  `build_pool`, `make_label`, `has_pv_by`. All share one rule: a PV start date
+  <= cut-off T means "already has PV"; a later one is the outcome.
+- Neighbour feature (stage 03): `neighbour_pv_share`.
+- Feature matrix (stage 04): `fit_features` learns encodings and standardisation
+  on the train rows only, `apply_features` applies them to any rows. Heating
+  columns are refused except in the heating sensitivity run (`extra`).
+- Resampling and space (stage 04): `grouped_cv` (folds by municipality),
+  `cluster_bootstrap_indices` (bootstrap by municipality), `grid_cell`.
+- Names for output (stage 05): `MODEL_LABELS`, `feature_label`, `latex_escape`,
+  `format_interval`.
+- Results report (stage 05): `build_report` and its verdict helpers; builds the
+  text of figures/report.md from aggregated tables only.
+
+Dates: a cut-off T is the last day of a year; a label window is (T, T + 2 years].
 Drafted with an AI assistant, see docs/ai_log.md.
 """
 
@@ -11,21 +30,23 @@ import pandas as pd
 from scipy.spatial import cKDTree
 from sklearn.model_selection import GroupKFold
 
-# Folders, relative to the repository root, so that code works from any working directory
+# Folders, resolved from this file so that the code works from any working directory
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
 PROCESSED = ROOT / "data" / "processed"
 FIGURES = ROOT / "figures"
 
-# Cut-offs T of the two splits (see SPEC.md)
+# Cut-off T of each split and label horizon (see SPEC.md): train labels cover 2022-2023,
+# test labels 2024-2025
 CUTOFFS = {"train": "2021-12-31", "test": "2023-12-31"}
 HORIZON_YEARS = 2
 
-# Pool rules
+# Pool rules (see `pool_status`): minimum suitable roof area in m2, minimum roof class
+# counted as suitable (roof file classes, 3 and above), and the two new-build tests
 MIN_SUITABLE_ROOF_M2 = 20
 SUITABLE_CLASS_MIN = 3
 NEW_BUILD_FROM_YEAR = 2020
-NEW_BUILD_PERIOD_CODE = 8023  # GWR construction period "after 2015" (GBAUP)
+NEW_BUILD_PERIOD_CODE = 8023  # register construction period "after 2015" (GBAUP)
 
 
 def capture_at_k(y, score, k):
@@ -71,7 +92,8 @@ def first_pv_date(pv):
 def lookup_first_pv(egids, first_pv):
     """First PV date for each id in `egids` (NaT if the building has no PV).
 
-    Returns a datetime Series with the same index as `egids`.
+    `first_pv` is the output of `first_pv_date`. Returns a datetime Series with
+    the same index as `egids`.
     """
     egids = pd.Series(egids)
     dates = first_pv.reindex(egids.to_numpy()).to_numpy()
@@ -96,7 +118,7 @@ def pool_status(buildings, first_pv, cutoff):
     new_build = new_year | new_period
     area = buildings["suitable_area_m2"]
     status = pd.Series("pool", index=buildings.index)
-    # Assign in reverse priority so that the highest-priority reason wins
+    # Assign in reverse priority so that the highest-priority reason overwrites the others
     status[area < MIN_SUITABLE_ROOF_M2] = "small_roof"
     status[area.isna()] = "no_roof"
     status[new_build] = "new_build"
@@ -124,9 +146,11 @@ def build_pool(buildings, first_pv, cutoff):
 def make_label(egids, first_pv, start, end):
     """Adoption label: 1 if the building's first PV start date is in (start, end].
 
-    `start` is exclusive and `end` is inclusive. Buildings without any PV get 0.
-    `egids` is a Series (or array-like) of building ids; the result is an
-    integer Series with the same index.
+    `start` is exclusive and `end` is inclusive (for cut-off T: start = T and
+    end = T + 2 years). Only the first PV counts, so a building that had PV
+    before `start` gets 0 (it is outside the pool anyway), as does a building
+    without any PV. `egids` is a Series (or array-like) of building ids; the
+    result is an integer Series with the same index.
     """
     egids = pd.Series(egids)
     first = lookup_first_pv(egids, first_pv)
@@ -158,8 +182,8 @@ def neighbour_pv_share(xy, has_pv, radius):
     has_pv = np.asarray(has_pv, dtype=bool)
     if xy.ndim != 2 or xy.shape[1] != 2 or len(has_pv) != len(xy):
         raise ValueError("xy must be (n, 2) and has_pv of length n")
-    # Neighbours within the radius, counted on all points and on PV points only;
-    # both counts include the point itself when it is in the tree
+    # Count the points within the radius of each point, among all points and among PV points
+    # only (two k-d tree queries); a point is inside its own ball when it is in the tree
     n_all = cKDTree(xy).query_ball_point(xy, radius, return_length=True)
     n_pv = cKDTree(xy[has_pv]).query_ball_point(xy, radius, return_length=True)
     # Remove the point itself (always in the first tree, in the second only if it has PV)
@@ -169,20 +193,23 @@ def neighbour_pv_share(xy, has_pv, radius):
     return count, share
 
 
-# Columns that must never reach a model: ids, labels, split markers, raw tariff level and
-# fill flag (only the deviation is used), and every heating variable (leakage, see SPEC.md)
+# Columns of `model_table` that are not model inputs: ids, the municipality (`ggdenr`, used
+# only as a grouping key), coordinates (`gkode`, `gkodn`), labels, split markers, and the raw
+# tariff level and fill flag (only the deviation `tariff_dev` is used). Heating columns are
+# excluded separately, by prefix (`HEATING_PREFIXES`), because they leak the outcome (SPEC.md).
 NOT_FEATURES = [
     "egid", "cutoff", "split", "y", "y_2024", "ggdenr", "gkode", "gkodn",
     "tariff_total", "tariff_filled",
 ]  # fmt: skip
 HEATING_PREFIXES = ("genh", "gwaer", "heat")
 # The only heating columns that may enter a model, and only through the explicit `extra`
-# argument of `fit_features` (the heating sensitivity run, see docs/decisions.md)
+# argument of `fit_features` (heating sensitivity run, see docs/decisions.md). A heating
+# record dated after the cut-off reveals the outcome, so such a run is an upper bound.
 HEATING_EXTRA_CATEGORICAL = ["heat_source"]
 HEATING_EXTRA_FLAGS = ["heat_updated_after", "heat_date_missing"]
 HEATING_EXTRA_ALL = HEATING_EXTRA_CATEGORICAL + HEATING_EXTRA_FLAGS
-# Register codes of the main heating's energy source (GENH1, labels from the register's
-# code list) grouped into coarse sources. Codes not listed here are "other".
+# Register codes of the main heating's energy source (GENH1, wording from the register's
+# code list) grouped into coarse sources. Codes not listed here map to "other".
 HEAT_SOURCE_CODES = {
     7500: "none",
     7501: "heat_pump",  # air
@@ -207,7 +234,7 @@ N_YIELD_BINS = 10
 
 
 def _level_name(value):
-    """Readable level label: 1020.0 -> "1020"."""
+    """Level of a numeric categorical as text for column names: 1020.0 -> "1020"."""
     return str(int(value))
 
 
@@ -225,7 +252,12 @@ def heat_source_group(genh1):
 
 
 def _raw_features(df, params):
-    """Unstandardised feature columns of `df`, using the levels and fills in `params`."""
+    """Unstandardised feature columns of `df`, using the levels and fills in `params`.
+
+    Decile edges, categorical levels and median fills come from `params` (fitted on
+    train), never from `df`. Missing values get a train-median fill plus an indicator
+    column, or an indicator column of their own.
+    """
     out = {}
     # Roof: yield decile dummies (end bins catch values outside the train range)
     yield_bin = np.searchsorted(params["yield_edges"], df["yield_kwh"].to_numpy(), side="right")
@@ -294,7 +326,10 @@ def fit_features(train, extra=None):
     `train` is the train part of `model_table`. Returns a dictionary of fitted
     parameters (decile edges of the yield, category levels, medians, and the
     mean and standard deviation of every column) to pass to `apply_features`.
-    Columns that are constant on train are dropped. Heating columns raise an error,
+    Levels first seen after train are not encoded (all-zero dummies), and yields
+    outside the train range fall in the end bins. Standardisation uses the
+    population standard deviation (ddof=0). Columns that are constant on train are
+    dropped. Heating columns raise an error,
     unless named in `extra` (the sensitivity run only): a list from
     `HEATING_EXTRA_ALL`; `heat_source` becomes one-hot columns (all levels kept),
     the flags enter as 0/1; all are standardised like the other columns. Any other
@@ -354,6 +389,9 @@ def apply_features(df, params):
 def grouped_cv(groups, n_splits=5):
     """Cross-validation folds in which no group (municipality) is split.
 
+    Used to choose the LASSO penalty: validating on unseen municipalities checks
+    generalisation across places, not only across buildings.
+
     `groups` is an array-like with one group id per row. Returns a list of
     `(fit_index, validation_index)` pairs of positional row indices from
     `GroupKFold` (deterministic, no shuffling): each group appears in the
@@ -366,6 +404,9 @@ def grouped_cv(groups, n_splits=5):
 
 def cluster_bootstrap_indices(groups, n_boot, seed):
     """Row indices of cluster-bootstrap replicates (whole groups drawn with replacement).
+
+    Resampling municipalities rather than buildings keeps the dependence between
+    neighbouring buildings inside each replicate.
 
     `groups` is an array-like with one group id per row (for example the
     municipality). Each replicate draws as many groups as there are distinct
@@ -400,7 +441,7 @@ def grid_cell(x, y, size):
     return np.floor(x / size) * size, np.floor(y / size) * size
 
 
-# Readable names for tables and figures (identifiers stay in the CSV files).
+# Readable names of the models for tables and figures (identifiers stay in the CSV files).
 # Drafted with an AI assistant, see docs/ai_log.md.
 MODEL_LABELS = {
     "random": "Random",
@@ -415,6 +456,7 @@ MODEL_LABELS = {
 
 # Register code lists (kodes_codes_codici.csv in the register download), wording shortened.
 # GKAT: building category. GKLAS: building class. GBAUP: construction period.
+# Used by `feature_label` to name one-hot columns.
 GKAT_LABELS = {
     1020: "Residential only",
     1030: "Residential with ancillary use",
@@ -469,7 +511,9 @@ FEATURE_LABELS = {
 
 
 def feature_label(name):
-    """Readable label of a feature column of `apply_features`; unknown names come back unchanged.
+    """Readable label of a feature column of `apply_features`, for figures and tables.
+
+    Unknown names come back unchanged.
 
     Categorical levels keep their register code in brackets, for example
     "Built 1919 to 1945 (gbaup 8012)". Roof classes and yield bins are named by their level.
@@ -493,14 +537,17 @@ def feature_label(name):
 
 
 def latex_escape(text):
-    """Escape the characters of `text` that LaTeX reads as commands (&, %, #, underscore)."""
+    """Escape the characters of `text` that LaTeX reads as commands (&, %, #, underscore).
+
+    Applied to model and feature names before they go into the `.tex` tables.
+    """
     for char in "&%#_":
         text = text.replace(char, "\\" + char)
     return text
 
 
 def format_interval(value, low=None, high=None, digits=3):
-    """`value [low, high]` with fixed decimals; the interval is left out if `low` is missing."""
+    """Text `value [low, high]` with `digits` decimals; no interval if a bound is missing."""
     text = f"{value:.{digits}f}"
     if low is None or high is None or pd.isna(low) or pd.isna(high):
         return text
@@ -509,10 +556,13 @@ def format_interval(value, low=None, high=None, digits=3):
 
 # ---------------------------------------------------------------------------
 # Results report (written by 05_figures.ipynb to figures/report.md).
-# Pure functions: DataFrames in, one Markdown string out, no file access.
+# Pure functions: DataFrames in, one Markdown string out, no file access. Every number is
+# read from the input tables and the wording follows fixed rules (`gap_verdict`,
+# `spatial_verdict`), so the same inputs always give the same text.
 # Drafted with an AI assistant, see docs/ai_log.md.
 # ---------------------------------------------------------------------------
 
+# Models shown in the report, in display order; the nets are compared with the LASSO
 REPORT_MAIN_MODELS = ["random", "roof_yield", "nbr_share", "lasso", "mlp", "mlp_wide"]
 REPORT_HEAT_MODELS = ["lasso_heat_source", "lasso_heat_date"]
 REPORT_NETS = ["mlp", "mlp_wide"]
@@ -534,11 +584,11 @@ REPORT_MODEL_DESCRIPTIONS = {
     "lasso_heat_date": "sensitivity run: LASSO plus heating source and record date "
     "(leakage-contaminated)",
 }
-SPATIAL_P_THRESHOLD = 0.05
+SPATIAL_P_THRESHOLD = 0.05  # permutation p-value from which no spatial structure is claimed
 
 
 def gap_verdict(lo, hi):
-    """Verdict on a paired gap (first minus second) from its interval [lo, hi].
+    """Verdict on a paired gap (first minus second metric) from its bootstrap interval [lo, hi].
 
     "beats" if the whole interval lies above 0, "is below" if it lies below 0,
     otherwise "no detectable difference".
@@ -551,25 +601,36 @@ def gap_verdict(lo, hi):
 
 
 def spatial_verdict(p):
-    """ "no detectable spatial structure" when the permutation p is >= 0.05, else "detectable"."""
+    """Verdict on the permutation p-value of the residual neighbour correlation.
+
+    "no detectable spatial structure" if p >= SPATIAL_P_THRESHOLD (0.05), else "detectable".
+    """
     return "no detectable spatial structure" if p >= SPATIAL_P_THRESHOLD else "detectable"
 
 
 def hit_rate_and_lift(capture_10, positives, n, base_rate):
-    """Hit rate among the ceil(0.10 n) buildings ranked first, and its lift over the base rate."""
+    """Hit rate among the ceil(0.10 n) buildings ranked first, and its lift over the base rate.
+
+    `capture_10` is the share of the `positives` adopters found in the top 10% of the `n`
+    buildings; `base_rate` is positives / n. Returns `(hit, lift)`; a random ranking gives
+    lift 1.
+    """
     hit = capture_10 * positives / math.ceil(0.10 * n)
     return hit, hit / base_rate
 
 
 def _pct(x, digits=1):
+    """Fraction as a percentage string: 0.0786 -> \"7.9%\"."""
     return f"{100 * x:.{digits}f}%"
 
 
 def _pvalue(p):
+    """p-value as text: \"< 0.001\" below 0.001, else three decimals."""
     return "< 0.001" if p < 0.001 else f"{p:.3f}"
 
 
 def _label(model):
+    """Readable model name, or the identifier itself if `MODEL_LABELS` has no entry."""
     return MODEL_LABELS.get(model, model)
 
 
@@ -595,10 +656,12 @@ def _gap_clause(first, second, metric, values):
 
 
 def _cap(text):
+    """`text` with its first character upper-cased."""
     return text[:1].upper() + text[1:]
 
 
 def _pair_bullet(first, second, rows):
+    """Markdown bullet with one clause per metric for the pair (first, second), or None."""
     clauses = [
         _gap_clause(first, second, m, rows[(first, second, m)])
         for m in REPORT_METRIC_NAMES
@@ -608,6 +671,7 @@ def _pair_bullet(first, second, rows):
 
 
 def _pairs(rows):
+    """Distinct (first, second) model pairs of the gap rows, in first-seen order."""
     seen = []
     for first, second, _ in rows:
         if (first, second) not in seen:
@@ -616,6 +680,7 @@ def _pairs(rows):
 
 
 def _net_summary(rows):
+    """One sentence on the neural nets against the LASSO, from the signs of their paired gaps."""
     verdicts = [
         gap_verdict(v[1], v[2])
         for (first, second, _), v in rows.items()
@@ -635,6 +700,7 @@ def _net_summary(rows):
 
 
 def _metric_row(metrics, model, split, label):
+    """The `metrics` row of one model, split and label, or None if absent."""
     sel = metrics[
         (metrics["model"] == model) & (metrics["split"] == split) & (metrics["label"] == label)
     ]
@@ -642,6 +708,7 @@ def _metric_row(metrics, model, split, label):
 
 
 def _headline_table(metrics):
+    """Markdown lines of the headline table: test split, label `y`, one row per model."""
     lines = [
         "| Model | Capture at 5% | Capture at 10% | ROC AUC | Average precision "
         "| Hit rate, top 10% | Lift, top 10% |",
@@ -665,9 +732,10 @@ def _headline_table(metrics):
 
 
 def _conclusion(metrics, gaps, gp_summary):
+    """Conclusion sentences (list of str): LASSO against baselines, lift, nets, space, heating."""
     out = []
     rows = _gap_rows(gaps, "y")
-    # 1. LASSO against the baselines
+    # 1. LASSO against the baselines, on capture at 10% and ROC AUC
     verdicts = {
         (b, m): gap_verdict(rows[("lasso", b, m)][1], rows[("lasso", b, m)][2])
         for b in ("roof_yield", "nbr_share")
@@ -747,6 +815,7 @@ def _conclusion(metrics, gaps, gp_summary):
 
 
 def _gp_frame(gp_summary):
+    """`gp_summary` indexed by split, whether or not `split` is already the index."""
     gp = gp_summary if "split" in gp_summary.columns else gp_summary.reset_index()
     return gp.set_index("split")
 
