@@ -1,6 +1,11 @@
 # Progress
 
 Newest on top.
+## 2026-12-10 (Claude Code setup)
+- Done: `.claude/hooks/protect_extracts.py` (PreToolUse on Bash and file edits) blocks stage 01 unless run with `plants_2026_09` or `tariffs` only, edits of `pv_fr`, `buildings_fr`, `roofs_fr`, and `rm`/`mv` on them; 28 tests in `tests/test_hooks.py`; `/repro-check` skill (stages 02 to 05, timings, CI-output diff, pytest, ruff). `pytest`: 102 passed. Only a real run of 01 (script as command, or first argument of python) is checked; cat, grep, git diff on it pass (reviewer finding).
+- Found: hook verified live in a session (blocked `rm` on a frozen name) and under system Python 3.9. Repro run of 2026-12-10: 151 s, CI-checked outputs unchanged.
+- Next: owner runs `/repro-check` in Nuvolos (week of 14 Dec).
+
 ## 2026-12-09 (T15, done)
 - Done: pins re-chosen for Python 3.11 (numpy 2.4.6, scipy 1.17.1; one set, no markers), CI to 3.11, README install and runtime lines, TASKS and decisions updated. Fresh venvs on 3.11.18 and 3.13.18: install, `ruff check .`, `pytest` (74 passed) green.
 - Found: stages 02 to 05 on fresh kernels change no committed file on either Python (not even PDFs). Timings 3.11: 02 3 s, 03 4 s, 04 285 s, 05 94 s (6 min 26 s); 3.13: 3, 4, 317, 84 s.
