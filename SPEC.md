@@ -20,8 +20,9 @@ Rank Fribourg residential buildings by their probability of a first photovoltaic
 ## v1 features (in build order)
 1. Fribourg extracts of the four sources, committed as Parquet.
 2. Building table with roof aggregates, neighbour PV share (100 m, 250 m, installations <= T only), tariff, and labels for both cut-offs.
-3. Two baselines: rank by roof electricity yield; rank by neighbour PV share.
+3. Three baselines: rank by roof electricity yield; rank by neighbour PV share; rank by the train adoption rate of the building class x construction period cell (register lookup, smoothed, fixed pseudo-count 50).
 4. L1-penalised logistic regression (class weights; penalty chosen by cross-validation grouped by municipality).
+4a. Feature-group refits of the LASSO (descriptive): the same C refitted on subsets of five feature groups (type, period, roof, neighbours, tariff), with paired bootstrap gaps against the full LASSO.
 5. Small neural network (scikit-learn MLP): do interactions add anything?
 6. Gaussian process on LASSO residuals averaged per grid cell: leftover spatial structure?
 7. PCA + k-means: building segments, descriptive only.
@@ -29,7 +30,7 @@ Rank Fribourg residential buildings by their probability of a first photovoltaic
 9. Register-lag check: compare the September and November 2026 plant files.
 10. Figures and tables for the paper; `paper/` holds the SIAM LaTeX source, written by the author.
 
-Metrics on the test pool: share of adopters captured in the top 5% and 10% of the ranking (versus random and both baselines), ROC AUC, average precision, with bootstrap intervals. A model that does not beat the baselines is a valid result.
+Metrics on the test pool: share of adopters captured in the top 5% and 10% of the ranking (versus random and the baselines), ROC AUC, average precision, with bootstrap intervals. A model that does not beat the baselines is a valid result.
 
 Cut order if late: neural net, then k-means. Never the baselines or the out-of-time test.
 
@@ -60,13 +61,14 @@ Raw downloads go to `data/raw/` (git-ignored). Everything below is committed in 
 | `model_table.parquet` | pool building x cut-off: features, `y`, `y_2024` | `egid`, `cutoff` | 03 |
 | `heating_features.parquet` | pool building x cut-off: `heat_source`, `heat_updated_after`, `heat_date_missing` (sensitivity run only) | `egid`, `cutoff` | 03 |
 | `predictions.parquet` | pool building x model: score | `egid`, `cutoff`, `model` | 04 |
+| `ablation_scores.parquet` | test pool building x LASSO refit on feature groups: score, number of features and non-zero coefficients | `egid`, `variant` | 04 |
 | `gp_cells.parquet` | split x grid cell with at least 10 pool buildings: calibrated residual mean, GP posterior | `split`, `cell_x`, `cell_y` | 04 |
 | `segments.parquet` | pool building x cut-off: segment (PCA + k-means, descriptive), first two principal components | `egid`, `cutoff` | 04 |
 
 ## Interfaces
 - Stages: `code/01_get_data.py` -> `02_clean.ipynb` -> `03_features.ipynb` -> `04_model.ipynb` -> `05_figures.ipynb`. Each reads only what the previous stage saved. Only 01 touches the network.
 - `code/helpers.py`: `build_pool(buildings, pv, cutoff)`, `make_label(pool, pv, start, end)`, `neighbour_pv_share(xy, has_pv, radius)`, `capture_at_k(y, score, k)`, `grouped_cv(...)`.
-- Outputs: `figures/*.pdf` and `figures/*.tex` (tables), plus `figures/metrics.csv` and `figures/report.md` (generated results report, plain language, aggregated).
+- Outputs: `figures/*.pdf` and `figures/*.tex` (tables), plus `figures/metrics.csv`, `figures/ablation.csv` and `figures/report.md` (generated results report, plain language, aggregated).
 
 ## Verified on the files of 2026-11-13
 - Plant register: `EGID` column present. FR PV: 22,360 plants, 99.1% with EGID, 99.8% of those found in GWR FR. 628 plants share a building.
@@ -95,7 +97,7 @@ Raw downloads go to `data/raw/` (git-ignored). Everything below is committed in 
 On a fresh clone in Nuvolos:
 1. `pip install -r requirements.txt`, then `pytest` passes, including the leakage tests: no pool building has a PV start <= T, and the neighbour share ignores installations after T.
 2. Notebooks 02 to 05 run in order on a fresh kernel from the committed extracts, with no network, in under 15 minutes.
-3. `figures/metrics.csv` is regenerated and equals the committed file. It holds, for the 2024-25 test and the 2024-only row: capture at 5% and 10%, ROC AUC and average precision for random, both baselines, LASSO, the neural net, and the heating sensitivity run.
+3. `figures/metrics.csv` is regenerated and equals the committed file. It holds, for the 2024-25 test and the 2024-only row: capture at 5% and 10%, ROC AUC and average precision for random, the baselines, LASSO, the neural net, and the heating sensitivity run.
 4. Every figure and table referenced in `paper/` exists in `figures/` and was rewritten by step 2.
 
 First slice (Phase 2): baseline 1 (roof yield) through all five stages, ending in one row of `metrics.csv` and one figure.

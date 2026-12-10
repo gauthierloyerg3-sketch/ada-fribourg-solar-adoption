@@ -14,6 +14,9 @@ except the path constants below. Sections, in file order:
 - Resampling and space: `grouped_cv` (folds by municipality, stage 04),
   `cluster_bootstrap_indices` (bootstrap by municipality, stage 05), `grid_cell`
   (stages 04 and 05).
+- Register lookup baseline (stage 04): `register_lookup_scores`.
+- Feature groups (stages 04, 05, report): `FEATURE_GROUPS`, `feature_groups`,
+  `ABLATION_VARIANTS` (LASSO refits on subsets of groups).
 - Names for output: `feature_label` (stage 04), `latex_escape` (stages 04 and 05),
   `MODEL_LABELS` and `format_interval` (stage 05).
 - Results report (stage 05): `build_report` and its verdict helpers; builds the
@@ -388,6 +391,104 @@ def apply_features(df, params):
     return features
 
 
+# Pseudo-count of the register lookup baseline: fixed in advance, not tuned (docs/decisions.md)
+LOOKUP_SMOOTHING = 50
+_MISSING_LEVEL = -1.0  # register codes are positive, so -1 is a level of its own for "missing"
+
+
+def _level_codes(series):
+    """Numeric register codes as floats, with a missing value turned into its own level."""
+    return pd.to_numeric(series).astype(float).fillna(_MISSING_LEVEL).to_numpy()
+
+
+def register_lookup_scores(train, df, k=LOOKUP_SMOOTHING):
+    """Baseline 3: train adoption rate of the building's class x construction period cell.
+
+    `train` has the columns `gklas` (building class), `gbaup` (construction period code) and
+    `y` (the train pool); `df` has `gklas` and `gbaup` and needs no label. A missing `gklas` or
+    `gbaup` is a level of its own. Two-level additive smoothing with pseudo-count `k`, with
+    base = mean(train.y), S = adopters and N = train buildings:
+    class rate r_g = (S_g + k * base) / (N_g + k), cell rate
+    r_gp = (S_gp + k * r_g) / (N_gp + k). A cell not seen in train gets its class rate, and a
+    class not seen in train gets base. Returns a float array aligned with the rows of `df`.
+
+    `k` is fixed at `LOOKUP_SMOOTHING` (50) and not tuned: it is not chosen on any split. Two
+    levels (instead of one) keep the prior of a rare class from being noisy.
+    """
+    y = np.asarray(train["y"], dtype=float)
+    base = float(y.mean())
+    fit = pd.DataFrame(
+        {"g": _level_codes(train["gklas"]), "p": _level_codes(train["gbaup"]), "y": y}
+    )
+    by_class = fit.groupby("g")["y"].agg(["sum", "count"])
+    class_rate = (by_class["sum"] + k * base) / (by_class["count"] + k)
+    by_cell = fit.groupby(["g", "p"])["y"].agg(["sum", "count"])
+    cell_prior = class_rate.reindex(by_cell.index.get_level_values("g")).to_numpy()
+    cell_rate = pd.Series(
+        (by_cell["sum"].to_numpy() + k * cell_prior) / (by_cell["count"].to_numpy() + k),
+        index=by_cell.index,
+    )
+    g_new, p_new = _level_codes(df["gklas"]), _level_codes(df["gbaup"])
+    own_class = pd.Series(g_new).map(class_rate).fillna(base).to_numpy()
+    cell = cell_rate.reindex(pd.MultiIndex.from_arrays([g_new, p_new])).to_numpy()
+    return np.where(np.isnan(cell), own_class, cell).astype(float)
+
+
+# Feature groups of the LASSO matrix (`apply_features` column names) by name prefix. Used for the
+# refits on subsets of groups (stage 04) and the report. Every column must match exactly one group.
+FEATURE_GROUPS = {
+    "type": ("dwellings", "gkat_", "gklas_", "floors", "log_footprint", "footprint_missing"),
+    "period": ("gbaup_",),
+    "roof": ("yield_d", "log_suitable_area", "suitable_share", "best_class_"),
+    "neighbours": ("nbr_pv_share_", "log1p_nbr_n_"),
+    "tariff": ("tariff_dev",),
+}
+# Refits of the LASSO on subsets of groups (the full model is the existing `lasso`)
+ABLATION_VARIANTS = {
+    "register": ("type", "period"),
+    "register_roof": ("type", "period", "roof"),
+    "register_roof_nbr": ("type", "period", "roof", "neighbours"),
+    **{
+        f"minus_{drop}": tuple(g for g in FEATURE_GROUPS if g != drop)
+        for drop in ("period", "type", "roof", "neighbours")
+    },
+}
+ABLATION_LABELS = {
+    "lasso": "Full LASSO",
+    "register_lookup": "Register lookup",
+    "register": "Register only",
+    "register_roof": "+ roof",
+    "register_roof_nbr": "+ neighbours",
+    "minus_period": "Minus period",
+    "minus_type": "Minus type",
+    "minus_roof": "Minus roof",
+    "minus_neighbours": "Minus neighbours",
+}
+
+
+def feature_groups(columns):
+    """Group of each feature column: {group: [columns in input order]}.
+
+    Groups and prefixes are in `FEATURE_GROUPS`. Raises ValueError if a column matches no
+    group or more than one.
+    """
+    out = {group: [] for group in FEATURE_GROUPS}
+    for column in columns:
+        hits = [g for g, prefixes in FEATURE_GROUPS.items() if str(column).startswith(prefixes)]
+        if len(hits) != 1:
+            raise ValueError(f"column {column!r} matches {len(hits)} feature groups: {hits}")
+        out[hits[0]].append(column)
+    return out
+
+
+def ablation_columns(columns, variant):
+    """Columns of `columns` that belong to the groups of the ablation `variant`, in input order."""
+    groups = feature_groups(columns)
+    wanted = set(ABLATION_VARIANTS[variant])
+    keep = {c for g, cols in groups.items() if g in wanted for c in cols}
+    return [c for c in columns if c in keep]
+
+
 def grouped_cv(groups, n_splits=5):
     """Cross-validation folds in which no group (municipality) is split.
 
@@ -449,6 +550,7 @@ MODEL_LABELS = {
     "random": "Random",
     "roof_yield": "Roof yield",
     "nbr_share": "Neighbour PV share",
+    "register_lookup": "Register lookup",
     "lasso": "LASSO",
     "mlp": "Neural net (16)",
     "mlp_wide": "Neural net (32, 16)",
@@ -565,7 +667,10 @@ def format_interval(value, low=None, high=None, digits=3):
 # ---------------------------------------------------------------------------
 
 # Models shown in the report, in display order; the nets are compared with the LASSO
-REPORT_MAIN_MODELS = ["random", "roof_yield", "nbr_share", "lasso", "mlp", "mlp_wide"]
+REPORT_MAIN_MODELS = [
+    "random", "roof_yield", "nbr_share", "register_lookup", "lasso", "mlp", "mlp_wide",
+]  # fmt: skip
+REPORT_BASELINES = ["roof_yield", "nbr_share", "register_lookup"]
 REPORT_HEAT_MODELS = ["lasso_heat_source", "lasso_heat_date"]
 REPORT_NETS = ["mlp", "mlp_wide"]
 REPORT_METRIC_NAMES = {
@@ -578,6 +683,8 @@ REPORT_MODEL_DESCRIPTIONS = {
     "random": "reference: a random ranking (expected values, no fitting)",
     "roof_yield": "baseline 1: rank by the yearly electricity yield of the suitable roof",
     "nbr_share": "baseline 2: rank by the share of buildings within 250 m that already have PV",
+    "register_lookup": "baseline 3: train adoption rate of the building's class x construction "
+    "period cell, smoothed toward the class rate (pseudo-count 50)",
     "lasso": "L1-penalised logistic regression, class weights, penalty chosen by "
     "cross-validation grouped by municipality (the headline model)",
     "mlp": "small neural net (scikit-learn MLP, one hidden layer of 16) on the LASSO features",
@@ -733,46 +840,127 @@ def _headline_table(metrics):
     return lines
 
 
-def _conclusion(metrics, gaps, gp_summary):
+def _join_and(items):
+    """Items as text: a; a and b; a, b and c."""
+    items = list(items)
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def group_verdict(lo, hi):
+    """Verdict on the gap (variant minus full LASSO) of a drop-one refit, from its interval.
+
+    Interval entirely below 0: "the group adds to the ranking"; entirely above 0: "removing it
+    improves the ranking"; otherwise "no detectable contribution".
+    """
+    if hi < 0:
+        return "the group adds to the ranking"
+    if lo > 0:
+        return "removing it improves the ranking"
+    return "no detectable contribution"
+
+
+def _dropped_group(variant):
+    """The one feature group a drop-one variant leaves out ("minus_roof" -> "roof")."""
+    return variant.removeprefix("minus_")
+
+
+def _groups_text(names):
+    """Group names as text: the roof group; the roof and type groups."""
+    return f"the {_join_and(names)} group" + ("s" if len(names) > 1 else "")
+
+
+def _baseline_sentence(rows):
+    """First conclusion item: the LASSO against every baseline with gap rows, or None.
+
+    One clause per verdict, in the order beats, no detectable difference, is below; baselines
+    that share a verdict on the same metrics are listed together. Only the gap rows present
+    are used, so nothing is said about a baseline or a metric without a row.
+    """
+    metrics = ("capture_10", "roc_auc")
+    verb = {
+        "beats": "beats",
+        "no detectable difference": "shows no detectable difference from",
+        "is below": "is below",
+    }
+    found = {v: {} for v in verb}  # verdict -> {baseline: [metric names]}
+    for baseline in REPORT_BASELINES:
+        for metric in metrics:
+            if ("lasso", baseline, metric) in rows:
+                _, lo, hi = rows[("lasso", baseline, metric)]
+                found[gap_verdict(lo, hi)].setdefault(baseline, []).append(
+                    REPORT_METRIC_NAMES[metric]
+                )
+    clauses = []
+    for verdict, by_baseline in found.items():
+        by_metrics = {}  # same metric list -> baselines
+        for baseline, names in by_baseline.items():
+            by_metrics.setdefault(tuple(names), []).append(_label(baseline))
+        for names, baselines in by_metrics.items():
+            clauses.append(f"{verb[verdict]} {_join_and(baselines)} on {_join_and(names)}")
+    if not clauses:
+        return None
+    return "Against the baselines, the LASSO " + "; ".join(clauses) + " (paired 95% intervals)."
+
+
+def _ablation_rows(ablation, label="y"):
+    """Rows of the ablation frame for one label, in display order."""
+    part = ablation[ablation["label"] == label].set_index("variant")
+    order = ["lasso", "register_lookup", *ABLATION_VARIANTS]
+    return part.loc[[v for v in order if v in part.index]]
+
+
+def _gap_cell(row, metric):
+    """`gap [lo, hi]` of one ablation row and metric, or "-" when the gap is missing."""
+    values = [row.get(f"gap_{metric}{s}") for s in ("", "_lo", "_hi")]
+    if any(v is None or pd.isna(v) for v in values):
+        return "-"
+    return format_interval(*values)
+
+
+def _ablation_sentence(ablation):
+    """Conclusion sentence on the feature groups from the drop-one gaps in ROC AUC, or None."""
+    rows = _ablation_rows(ablation)
+    drop = rows[rows.index.str.startswith("minus_")]
+    cols = ["gap_roc_auc", "gap_roc_auc_lo", "gap_roc_auc_hi"]
+    drop = drop.dropna(subset=cols) if set(cols) <= set(drop.columns) else drop.iloc[0:0]
+    if drop.empty:
+        return None
+    worst = drop["gap_roc_auc"].idxmin()
+    row = drop.loc[worst]
+    verdicts = {
+        v: group_verdict(r["gap_roc_auc_lo"], r["gap_roc_auc_hi"]) for v, r in drop.iterrows()
+    }
+    gap = format_interval(row["gap_roc_auc"], row["gap_roc_auc_lo"], row["gap_roc_auc_hi"])
+    text = "Among the feature groups refitted, "
+    if row["gap_roc_auc"] < 0:
+        text += f"removing {_groups_text([_dropped_group(worst)])} lowers ROC AUC most (gap {gap})"
+    else:
+        text += "no removal lowers ROC AUC"
+    flat = [_dropped_group(v) for v, t in verdicts.items() if t == "no detectable contribution"]
+    better = [_dropped_group(v) for v, t in verdicts.items() if t.startswith("removing")]
+    if flat:
+        verb = "shows" if len(flat) == 1 else "show"
+        text += f"; {_groups_text(flat)} {verb} no detectable contribution"
+    if better:
+        text += f"; removing {_groups_text(better)} improves it"
+    return text + "."
+
+
+def _conclusion(metrics, gaps, gp_summary, ablation=None):
     """Conclusion sentences (list of str): LASSO against baselines, lift, nets, space, heating."""
     out = []
     rows = _gap_rows(gaps, "y")
-    # 1. LASSO against the baselines, on capture at 10% and ROC AUC
-    verdicts = {
-        (b, m): gap_verdict(rows[("lasso", b, m)][1], rows[("lasso", b, m)][2])
-        for b in ("roof_yield", "nbr_share")
-        for m in ("capture_10", "roc_auc")
-        if ("lasso", b, m) in rows
-    }
-    if verdicts:
-        if all(v == "beats" for v in verdicts.values()) and len(verdicts) == 4:
-            out.append(
-                "The LASSO beats both baselines on capture at 10% and ROC AUC "
-                "(paired intervals above 0)."
-            )
-        elif not any(v == "beats" for v in verdicts.values()):
-            out.append(
-                "The LASSO does not beat the baselines: no paired gap against roof yield or "
-                "neighbour share has an interval above 0. This is a valid result."
-            )
-        else:
-            wins = [
-                f"{_label(b)} on {REPORT_METRIC_NAMES[m]}"
-                for (b, m), v in verdicts.items()
-                if v == "beats"
-            ]
-            rest = [
-                f"{_label(b)} on {REPORT_METRIC_NAMES[m]}"
-                for (b, m), v in verdicts.items()
-                if v != "beats"
-            ]
-            out.append(
-                "The LASSO beats the baselines only partly: it beats "
-                + ", ".join(wins)
-                + "; it does not beat "
-                + ", ".join(rest)
-                + "."
-            )
+    # 1. LASSO against every baseline with gap rows, on capture at 10% and ROC AUC; then the
+    # feature groups from the ablation
+    sentence = _baseline_sentence(rows)
+    if sentence:
+        out.append(sentence)
+    if ablation is not None:
+        group_sentence = _ablation_sentence(ablation)
+        if group_sentence:
+            out.append(group_sentence)
     # 2. Lift of the LASSO
     lasso = _metric_row(metrics, "lasso", "test", "y")
     if lasso is not None:
@@ -816,6 +1004,48 @@ def _conclusion(metrics, gaps, gp_summary):
     return out
 
 
+def _ablation_section(ablation):
+    """Report lines of the section on feature groups (label `y`, from the ablation frame)."""
+    rows = _ablation_rows(ablation)
+    L = [
+        "## Which feature groups carry the ranking",
+        "",
+        "Test pool, label `y`. Each variant is the LASSO refitted on a subset of feature groups "
+        "at the penalty chosen for the full model (no second cross-validation); gaps are variant "
+        "minus full LASSO, paired on the same bootstrap draws. Descriptive: groups overlap, so a "
+        "gap is the contribution of a group given the others.",
+        "",
+        "| Ranking | Features | ROC AUC | Capture at 10% "
+        "| Gap in ROC AUC | Gap in capture at 10% |",
+        "|---|---|---|---|---|---|",
+    ]
+    for variant, row in rows.iterrows():
+        name = ABLATION_LABELS.get(variant, variant)
+        L.append(
+            f"| {name} | {row['groups'].replace('+', ', ')} | {row['roc_auc']:.3f} "
+            f"| {row['capture_10']:.3f} | {_gap_cell(row, 'roc_auc')} "
+            f"| {_gap_cell(row, 'capture_10')} |"
+        )
+    L.append("")
+    for variant, row in rows.iterrows():
+        if not variant.startswith("minus_"):
+            continue
+        clauses = []
+        for metric in ("roc_auc", "capture_10"):
+            values = [row.get(f"gap_{metric}{s}") for s in ("", "_lo", "_hi")]
+            if any(v is None or pd.isna(v) for v in values):
+                continue
+            clauses.append(
+                f"{REPORT_METRIC_NAMES[metric]} gap {format_interval(*values)}: "
+                f"{group_verdict(values[1], values[2])}"
+            )
+        if clauses:
+            group = _dropped_group(variant)
+            L.append(f"- Without {group}: " + "; ".join(clauses) + ".")
+    L.append("")
+    return L
+
+
 def _gp_frame(gp_summary):
     """`gp_summary` indexed by split, whether or not `split` is already the index."""
     gp = gp_summary if "split" in gp_summary.columns else gp_summary.reset_index()
@@ -823,13 +1053,15 @@ def _gp_frame(gp_summary):
 
 
 def build_report(metrics, gaps, gp_summary, segments_summary, lasso_cv, n_boot, seed,
-                 cutoffs=None, horizon_years=None):  # fmt: skip
+                 cutoffs=None, horizon_years=None, ablation=None):  # fmt: skip
     """Plain-language run report as one Markdown string (pure: no file access).
 
     `metrics`: as figures/metrics.csv. `gaps`: columns label, pair ("a minus b" with model
     identifiers), metric, point, lo, hi. `gp_summary`: as figures/gp_summary.csv.
     `segments_summary`: as figures/segments_summary.csv. `lasso_cv`: as figures/lasso_cv.csv.
-    Every number comes from the arguments; sentences are templates that depend on the numbers.
+    `ablation` (optional): as figures/ablation.csv; adds the section on feature groups and one
+    conclusion sentence. Every number comes from the arguments; sentences are templates that
+    depend on the numbers.
     """
     cutoffs = CUTOFFS if cutoffs is None else cutoffs
     horizon = HORIZON_YEARS if horizon_years is None else horizon_years
@@ -951,6 +1183,10 @@ def build_report(metrics, gaps, gp_summary, segments_summary, lasso_cv, n_boot, 
             + _net_summary(rows_y)
         )
     L.append("")
+
+    # --- Feature groups (only when the ablation table is given)
+    if ablation is not None and len(_ablation_rows(ablation)):
+        L += _ablation_section(ablation)
 
     # --- Robustness
     rows_24 = _gap_rows(gaps, "y_2024")
@@ -1080,6 +1316,8 @@ def build_report(metrics, gaps, gp_summary, segments_summary, lasso_cv, n_boot, 
         "- Roof coverage: the roof file is the 2023 release; buildings without a roof record "
         "are dropped from the pool and adopt less.",
         "- Snapshot register: attributes are today's values; demolished buildings are missing.",
+        "- Neighbour sets and building attributes come from today's register, so buildings built "
+        "after the cut-off count as neighbours.",
         "- Same buildings in train and test: out-of-time test, not out-of-sample across buildings.",
         "- Tariff and heating effects are not identified.",
         "- No causal claims.",
@@ -1088,7 +1326,7 @@ def build_report(metrics, gaps, gp_summary, segments_summary, lasso_cv, n_boot, 
 
     # --- Conclusion
     L += ["## Conclusion", ""]
-    L += [f"- {s}" for s in _conclusion(metrics, gaps, gp_summary)]
+    L += [f"- {s}" for s in _conclusion(metrics, gaps, gp_summary, ablation)]
     L.append("")
 
     # --- Where things are

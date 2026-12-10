@@ -1,0 +1,18 @@
+\begin{tabular}{llrrrr}
+\toprule
+Ranking & Features & ROC AUC & Capture at 10\% & Gap in ROC AUC [95\%] & Gap in capture at 10\% [95\%] \\
+\midrule
+Full LASSO & type, period, roof, neighbours, tariff & 0.664 & 0.195 & -- & -- \\
+Register lookup & class x period cells (no model) & 0.647 & 0.191 & -0.017 [-0.024, -0.010] & -0.003 [-0.023, 0.013] \\
+Register only & type, period & 0.655 & 0.188 & -0.009 [-0.013, -0.005] & -0.007 [-0.022, 0.003] \\
++ roof & type, period, roof & 0.658 & 0.192 & -0.007 [-0.009, -0.003] & -0.003 [-0.013, 0.007] \\
++ neighbours & type, period, roof, neighbours & 0.664 & 0.196 & -0.000 [-0.001, 0.000] & 0.001 [-0.003, 0.004] \\
+\midrule
+Minus period & type, roof, neighbours, tariff & 0.632 & 0.166 & -0.032 [-0.038, -0.026] & -0.029 [-0.042, -0.016] \\
+Minus type & period, roof, neighbours, tariff & 0.649 & 0.190 & -0.015 [-0.019, -0.011] & -0.004 [-0.015, 0.003] \\
+Minus roof & type, period, neighbours, tariff & 0.663 & 0.187 & -0.001 [-0.003, 0.001] & -0.008 [-0.016, 0.000] \\
+Minus neighbours & type, period, roof, tariff & 0.658 & 0.193 & -0.006 [-0.008, -0.003] & -0.002 [-0.012, 0.007] \\
+\midrule
+\multicolumn{6}{l}{Gap = row minus full LASSO, paired municipality bootstrap, B = 200, seed 0.} \\
+\bottomrule
+\end{tabular}

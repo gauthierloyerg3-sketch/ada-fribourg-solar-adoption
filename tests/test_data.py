@@ -4,7 +4,8 @@ The checks read the files the pipeline wrote and guard what later stages and the
 unique keys, binary labels, leakage (no pool building with PV up to the cut-off, positives whose
 first PV falls inside the label window, neighbour features recomputed by brute force), heating
 variables kept out of the main tables, complete tariff, GP-cell and segment tables, and
-consistency between figures/, its index, metrics.csv and report.md. A test is skipped if its
+consistency between figures/, its index, metrics.csv and report.md, the register lookup baseline
+and the feature-group refits (ablation scores and gaps). A test is skipped if its
 data file is missing (a fresh checkout without outputs); the figures index test is not.
 
 Drafted with an AI assistant, see docs/ai_log.md.
@@ -187,6 +188,76 @@ def test_segments_have_the_keys_of_model_table():
     assert (merged["_merge"] == "both").all()
     assert segments["segment"].notna().all()
     assert segments[["pc1", "pc2"]].notna().all().all()
+
+
+def test_register_lookup_rows_equal_a_recomputation_from_the_train_rows():
+    """Baseline 3 is fitted on the train rows of the model table and applied to all rows."""
+    table = load("model_table.parquet")
+    predictions = load("predictions.parquet")
+    rows = predictions[predictions["model"] == "register_lookup"]
+    assert set(rows["split"]) == {"train", "test"}
+    keys = ["egid", "cutoff"]
+    expected = table[keys].assign(
+        expected=helpers.register_lookup_scores(table[table["split"] == "train"], table).round(6)
+    )
+    merged = rows.merge(expected, on=keys, how="outer", indicator=True, validate="one_to_one")
+    assert (merged["_merge"] == "both").all()
+    assert np.array_equal(merged["score"].to_numpy(), merged["expected"].to_numpy())
+
+
+def test_ablation_scores_cover_the_test_pool_once_per_variant():
+    scores = load("ablation_scores.parquet")
+    table = load("model_table.parquet")
+    pool = table.loc[table["split"] == "test", "egid"]
+    assert (
+        set(scores["variant"]) == set(helpers.ABLATION_VARIANTS)
+        and len(helpers.ABLATION_VARIANTS) == 7
+    )
+    assert len(scores) == 7 * len(pool)
+    assert not scores.duplicated(["variant", "egid"]).any()
+    for _, part in scores.groupby("variant"):
+        assert set(part["egid"]) == set(pool)
+    assert scores["score"].between(0, 1).all()
+    assert (scores["n_nonzero"] <= scores["n_features"]).all()
+    assert scores.equals(scores.sort_values(["variant", "egid"]).reset_index(drop=True))
+
+
+def test_feature_groups_cover_the_51_columns_of_the_lasso_matrix():
+    table = load("model_table.parquet")
+    columns = helpers.fit_features(table[table["split"] == "train"].reset_index(drop=True))[
+        "columns"
+    ]
+    groups = helpers.feature_groups(columns)
+    assert len(columns) == 51 and sum(len(v) for v in groups.values()) == 51
+    scores = load("ablation_scores.parquet")
+    widths = scores.groupby("variant")["n_features"].first().to_dict()
+    for variant, width in widths.items():
+        assert width == len(helpers.ablation_columns(columns, variant))
+
+
+def test_ablation_csv_gaps_equal_variant_metric_minus_lasso_metric():
+    """Each gap is the variant's metric minus the LASSO's in metrics.csv (6-decimal rounding)."""
+    ablation = pd.read_csv(helpers.FIGURES / "ablation.csv")
+    metrics = pd.read_csv(helpers.FIGURES / "metrics.csv")
+    test = metrics[metrics["split"] == "test"].set_index(["label", "model"])
+    assert set(ablation["label"]) == {"y", "y_2024"}
+    assert set(ablation["variant"]) == {"lasso", "register_lookup", *helpers.ABLATION_VARIANTS}
+    for row in ablation.itertuples(index=False):
+        reference = test.loc[(row.label, "lasso")]
+        for metric in ["roc_auc", "capture_10"]:
+            if row.variant == "lasso":
+                assert getattr(row, metric) == pytest.approx(reference[metric], abs=1e-9)
+                assert pd.isna(getattr(row, f"gap_{metric}"))
+                continue
+            gap = getattr(row, f"gap_{metric}")
+            assert gap == pytest.approx(getattr(row, metric) - reference[metric], abs=2e-6)
+            assert (
+                getattr(row, f"gap_{metric}_lo") <= gap <= getattr(row, f"gap_{metric}_hi") + 1e-6
+            )
+        if row.variant == "register_lookup":  # also a row of metrics.csv
+            own = test.loc[(row.label, "register_lookup")]
+            assert row.roc_auc == pytest.approx(own["roc_auc"], abs=1e-9)
+            assert row.capture_10 == pytest.approx(own["capture_10"], abs=1e-9)
 
 
 FIGURES_README = helpers.FIGURES / "README.md"
