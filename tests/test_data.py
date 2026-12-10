@@ -1,4 +1,11 @@
-"""Checks on the committed files in data/processed/. A test is skipped if its file is missing.
+"""Invariants of the committed outputs in data/processed/, figures/ and requirements.txt.
+
+The checks read the files the pipeline wrote and guard what later stages and the paper rely on:
+unique keys, binary labels, leakage (no pool building with PV up to the cut-off, positives whose
+first PV falls inside the label window, neighbour features recomputed by brute force), heating
+variables kept out of the main tables, complete tariff, GP-cell and segment tables, and
+consistency between figures/, its index, metrics.csv and report.md. A test is skipped if its
+data file is missing (a fresh checkout without outputs); the figures index test is not.
 
 Drafted with an AI assistant, see docs/ai_log.md.
 """
@@ -31,6 +38,7 @@ def test_label_is_binary():
 
 
 def test_pool_has_no_pv_up_to_cutoff():
+    """Leakage guard (SPEC.md acceptance test 1): no pool building has a first PV dated <= T."""
     table = load("model_table.parquet")
     first = helpers.first_pv_date(load("pv_fr.parquet"))
     first_dates = helpers.lookup_first_pv(table["egid"], first)
@@ -38,6 +46,7 @@ def test_pool_has_no_pv_up_to_cutoff():
 
 
 def test_positives_have_first_pv_inside_window():
+    """Every y = 1 has its first PV in (T, T + 2 years]: labels agree with the plant register."""
     table = load("model_table.parquet")
     first = helpers.first_pv_date(load("pv_fr.parquet"))
     positives = table[table["y"] == 1]
@@ -49,6 +58,7 @@ def test_positives_have_first_pv_inside_window():
 
 
 def test_no_heating_columns():
+    """Register heating columns (raw names) appear in neither the cleaned nor the model table."""
     for name in ["buildings_clean.parquet", "model_table.parquet"]:
         columns = load(name).columns
         assert not set(HEATING_COLUMNS) & set(columns)
@@ -77,7 +87,8 @@ def test_heating_clean_has_one_row_per_population_building():
 
 
 def test_main_tables_keep_heating_out_of_the_model_features():
-    # The heating block lives in its own files; the model table has no heating-like column
+    """Heating enters only through its own files (sensitivity run), never the headline features."""
+    # No column of the cleaned or model table starts with a heating prefix
     for name in ["buildings_clean.parquet", "model_table.parquet"]:
         columns = load(name).columns
         assert not [c for c in columns if str(c).startswith(helpers.HEATING_PREFIXES)]
@@ -121,13 +132,14 @@ def test_tariff_total_has_no_missing_value():
 
 
 def test_neighbour_features_match_brute_force():
+    """Neighbour counts and PV shares equal a plain distance computation (KD-tree check)."""
     table = load("model_table.parquet")
     buildings = load("buildings_clean.parquet")
     first = helpers.first_pv_date(load("pv_fr.parquet"))
     xy = buildings[["gkode", "gkodn"]].to_numpy()
     egids = buildings["egid"].to_numpy()
     new_columns = ["nbr_n_100", "nbr_pv_share_100", "nbr_n_250", "nbr_pv_share_250"]
-    # no missing values, shares are fractions
+    # No missing values; shares are fractions
     assert not table[new_columns].isna().any().any()
     for radius in [100, 250]:
         assert table[f"nbr_pv_share_{radius}"].between(0, 1).all()
@@ -135,7 +147,7 @@ def test_neighbour_features_match_brute_force():
     for cutoff, part in table.groupby("cutoff"):
         has_pv = helpers.has_pv_by(buildings["egid"], first, cutoff)
         for row in part.iloc[rng.choice(len(part), 100, replace=False)].itertuples():
-            # plain distances to all population buildings, the building itself excluded
+            # Plain distances to all population buildings, the building itself excluded
             dist = np.hypot(*(xy - xy[egids == row.egid][0]).T)
             near = (dist <= 250) & (egids != row.egid)
             assert row.nbr_n_250 == near.sum()
@@ -158,6 +170,7 @@ def test_id_columns_have_no_missing_values():
 
 
 def test_gp_cells_are_complete_and_large_enough():
+    """Only cells with at least 10 pool buildings enter the Gaussian process (SPEC.md)."""
     cells = load("gp_cells.parquet")
     assert (cells["n"] >= 10).all()
     assert not cells.isna().any().any()
@@ -186,7 +199,7 @@ METRIC_TABLES = [
 
 
 def test_figures_readme_lists_every_file_of_figures():
-    # Not skipped when a file is missing: the index and the folder must agree
+    # Not skipped when a file is missing: the index and the folder must agree in both directions
     listed = re.findall(r"^\| `([^`]+)`", FIGURES_README.read_text(), flags=re.MULTILINE)
     assert len(listed) == len(set(listed)), "a file is listed twice"
     on_disk = {p.name for p in helpers.FIGURES.iterdir() if p.is_file()} - {"README.md"}
@@ -231,7 +244,8 @@ def test_requirements_pin_every_package_with_an_exact_version():
 
 
 def test_report_headline_numbers_match_metrics_csv():
-    # The headline table of figures/report.md is written by 05 from the same frame as metrics.csv
+    # The headline table of figures/report.md is written by stage 05 from the same frame as
+    # metrics.csv, so the text cannot drift from the numbers
     report = (helpers.FIGURES / "report.md").read_text(encoding="utf-8")
     metrics = pd.read_csv(helpers.FIGURES / "metrics.csv")
     row = metrics[

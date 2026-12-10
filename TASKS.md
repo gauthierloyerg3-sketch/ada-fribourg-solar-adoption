@@ -32,7 +32,7 @@ Rules for every task (not repeated below):
 | T15 | Reproducibility: pin, Python version, README | done | T14, author checks Nuvolos | sonnet, medium | week of 14 Dec | no |
 | T17 | Generated results report (`figures/report.md`) | done | T13 | sonnet, medium | none | yes |
 | T16 | Final freeze: executed notebooks, number check | todo | T15, author's paper draft | haiku, low | 20 Dec | no |
-| T18 | Submission cleanup: documentation, code comments, notebooks, tests | in progress | none | sonnet, medium | 20 Dec | no |
+| T18 | Submission cleanup: documentation, code comments, notebooks, tests | done | none | sonnet, medium | 20 Dec | no |
 
 Tasks run in the row order of this table, not in id order. Why this order where it is not obvious: T03 runs before T02 because the September snapshot can be overwritten at the next register update. T09 comes before T10 because the heating run is never cut. T11 runs before T12 because the GP is not cuttable.
 
@@ -120,7 +120,7 @@ Files: code/02_clean.ipynb to code/05_figures.ipynb (executed in place, per deci
 Acceptance: notebooks executed top to bottom on fresh kernels; every number in paper/ checked against figures/ and mismatches listed for the author (no edits to the author's text); CI green.
 
 **T18 Submission cleanup.** Goal: every text in the repository reads as documentation for the marker (what each file is for and why), with no notes addressed to the author and no development-process jargon; no number, method or claim changes.
-Parts, one PR each: (a) documentation (README, SPEC, CLAUDE, TASKS, docs/, figures/README, paper/README); (b) comments and docstrings of `code/helpers.py` and `code/01_get_data.py` (done); (c) notebook markdown cells and the text templates of `figures/report.md` (`helpers.build_report`) (done: notebooks 02 to 05 rewritten; the report template in `helpers.build_report` was reviewed and left unchanged because the generated `report.md` is already neutral); (d) test docstrings and comments.
+Parts, one PR each: (a) documentation (README, SPEC, CLAUDE, TASKS, docs/, figures/README, paper/README); (b) comments and docstrings of `code/helpers.py` and `code/01_get_data.py` (done); (c) notebook markdown cells and the text templates of `figures/report.md` (`helpers.build_report`) (done: notebooks 02 to 05 rewritten; the report template in `helpers.build_report` was reviewed and left unchanged because the generated `report.md` is already neutral); (d) test docstrings and comments (done).
 Acceptance: `pytest` and `ruff check .` pass; CI regeneration diff unchanged (no committed output moves).
 
 ## Author tasks (not delegated to the AI assistant)

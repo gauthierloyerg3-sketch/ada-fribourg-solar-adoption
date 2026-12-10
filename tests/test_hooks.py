@@ -1,4 +1,9 @@
-"""Tests for the PreToolUse hook that protects the frozen register extracts.
+"""Tests for .claude/hooks/protect_extracts.py, the PreToolUse hook that keeps the register
+extracts frozen.
+
+The plant and building registers change daily, so regenerating pv_fr, buildings_fr or roofs_fr
+would move every number in the paper. The hook runs as a subprocess on a JSON payload, as Claude
+Code does, and its exit code is checked: 2 blocks the tool call, 0 allows it.
 
 Drafted with an AI assistant, see docs/ai_log.md.
 """
@@ -14,6 +19,7 @@ HOOK = Path(__file__).resolve().parents[1] / ".claude" / "hooks" / "protect_extr
 
 
 def run_hook(tool_name, tool_input):
+    """Run the hook on one tool call and return its exit code (2 = blocked, 0 = allowed)."""
     payload = json.dumps({"tool_name": tool_name, "tool_input": tool_input})
     result = subprocess.run(
         [sys.executable, str(HOOK)], input=payload, capture_output=True, text=True, check=False
@@ -73,6 +79,7 @@ def test_allows_edits_of_other_files():
 
 
 def test_never_blocks_on_bad_input():
+    """A malformed payload must not block work: the hook fails open."""
     result = subprocess.run(
         [sys.executable, str(HOOK)], input="not json", capture_output=True, text=True, check=False
     )
