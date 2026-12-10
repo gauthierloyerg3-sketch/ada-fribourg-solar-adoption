@@ -1,6 +1,6 @@
 # SPEC: PV adoption in Fribourg residential buildings (v1)
 
-Status: approved 2026-11-13.
+Status: approved 2026-11-13. Not checked against the course proposal, which is not part of this repository.
 
 ## Goal
 Rank Fribourg residential buildings by their probability of a first photovoltaic (PV) installation within two years, using public data only, and report which building traits carry the ranking. Evaluation is out-of-time.
