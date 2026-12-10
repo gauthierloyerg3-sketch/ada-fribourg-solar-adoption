@@ -120,7 +120,7 @@ Files: code/02_clean.ipynb to code/05_figures.ipynb (executed in place, per deci
 Acceptance: notebooks executed top to bottom on fresh kernels; every number in paper/ checked against figures/ and mismatches listed for the author (no edits to the author's text); CI green.
 
 **T18 Submission cleanup.** Goal: every text in the repository reads as documentation for the marker (what each file is for and why), with no notes addressed to the author and no development-process jargon; no number, method or claim changes.
-Parts, one PR each: (a) documentation (README, SPEC, CLAUDE, TASKS, docs/, figures/README, paper/README); (b) comments and docstrings of `code/helpers.py` and `code/01_get_data.py` (done); (c) notebook markdown cells and the text templates of `figures/report.md` (`helpers.build_report`); (d) test docstrings and comments.
+Parts, one PR each: (a) documentation (README, SPEC, CLAUDE, TASKS, docs/, figures/README, paper/README); (b) comments and docstrings of `code/helpers.py` and `code/01_get_data.py` (done); (c) notebook markdown cells and the text templates of `figures/report.md` (`helpers.build_report`) (done: notebooks 02 to 05 rewritten; the report template in `helpers.build_report` was reviewed and left unchanged because the generated `report.md` is already neutral); (d) test docstrings and comments.
 Acceptance: `pytest` and `ruff check .` pass; CI regeneration diff unchanged (no committed output moves).
 
 ## Author tasks (not delegated to the AI assistant)

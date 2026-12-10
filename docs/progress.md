@@ -2,6 +2,11 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-10 (submission cleanup, part c)
+- Done: markdown cells and comments of notebooks 02 to 05 rewritten (purpose, place in the pipeline, inputs and outputs, section headers, method notes); one markdown cell added in 04. Code cells unchanged (token streams equal to origin/main, outputs empty); stages 02 to 05 re-run on fresh kernels, no committed data or figure changed except PDF byte noise (restored); `pytest` and `ruff check .` pass.
+- Found: input lists of 03 and the output lists of 04 and 05 were incomplete (tariffs, older plant snapshot, heating files, `report.md`) and one comma was missing; fixed in the text. The report template in `helpers.build_report` was reviewed and left unchanged (the generated `report.md` is already neutral).
+- Open: part d (test comments).
+
 ## 2026-12-10 (submission cleanup, part b)
 - Done: module docstring and section map in `code/helpers.py`, docstrings for every helper, extra context in `code/01_get_data.py` (inputs, outputs, frozen extracts). Comments and docstrings only: AST of both files equal to origin/main once docstrings are removed; `pytest` 102 passed, `ruff check .` clean.
 - Found: `NOT_FEATURES` in `helpers.py` is defined but not used anywhere (documented as such, not removed).
