@@ -11,10 +11,11 @@ except the path constants below. Sections, in file order:
 - Feature matrix (stage 04): `fit_features` learns encodings and standardisation
   on the train rows only, `apply_features` applies them to any rows. Heating
   columns are refused except in the heating sensitivity run (`extra`).
-- Resampling and space (stage 04): `grouped_cv` (folds by municipality),
-  `cluster_bootstrap_indices` (bootstrap by municipality), `grid_cell`.
-- Names for output (stage 05): `MODEL_LABELS`, `feature_label`, `latex_escape`,
-  `format_interval`.
+- Resampling and space: `grouped_cv` (folds by municipality, stage 04),
+  `cluster_bootstrap_indices` (bootstrap by municipality, stage 05), `grid_cell`
+  (stages 04 and 05).
+- Names for output: `feature_label` (stage 04), `latex_escape` (stages 04 and 05),
+  `MODEL_LABELS` and `format_interval` (stage 05).
 - Results report (stage 05): `build_report` and its verdict helpers; builds the
   text of figures/report.md from aggregated tables only.
 
@@ -326,7 +327,8 @@ def fit_features(train, extra=None):
     `train` is the train part of `model_table`. Returns a dictionary of fitted
     parameters (decile edges of the yield, category levels, medians, and the
     mean and standard deviation of every column) to pass to `apply_features`.
-    Levels first seen after train are not encoded (all-zero dummies), and yields
+    Levels first seen after train get all-zero dummies (building class: the
+    `gklas_other` indicator instead), and yields
     outside the train range fall in the end bins. Standardisation uses the
     population standard deviation (ddof=0). Columns that are constant on train are
     dropped. Heating columns raise an error,
