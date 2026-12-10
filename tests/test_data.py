@@ -337,3 +337,26 @@ def test_report_headline_numbers_match_metrics_csv():
     )
     assert cells[5] == f"{100 * hit:.1f}%" and cells[6] == f"{lift:.2f}"
     assert report.endswith("\n") and "\r" not in report
+
+
+def test_main_gap_table_is_four_pairs_of_the_full_table():
+    """The main-text gap table holds the four headline pairs of label y, in order, and each row
+    repeats (name and cells) the matching 'Test, first PV 2024-2025' row of the full table."""
+    full = (helpers.FIGURES / "table_model_gaps.tex").read_text().splitlines()
+    main = (helpers.FIGURES / "table_model_gaps_main.tex").read_text().splitlines()
+    rows = [line for line in main if line.endswith("\\\\") and not line.startswith("Gap")]
+    pairs = [
+        ("lasso", "register_lookup"),
+        ("lasso", "nbr_share"),
+        ("lasso", "roof_yield"),
+        ("mlp", "lasso"),
+    ]
+    names = [
+        helpers.latex_escape(f"{helpers.MODEL_LABELS[a]} minus {helpers.MODEL_LABELS[b]}")
+        for a, b in pairs
+    ]
+    assert [row.split(" & ")[0] for row in rows] == names
+    prefix = "Test, first PV 2024-2025 & "
+    full_rows = [line.removeprefix(prefix) for line in full if line.startswith(prefix)]
+    for row in rows:
+        assert row in full_rows

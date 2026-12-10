@@ -34,6 +34,7 @@ Rules for every task (not repeated below):
 | T16 | Final freeze: executed notebooks, number check | todo | T15, author's paper draft | haiku, low | 20 Dec | no |
 | T18 | Submission cleanup: documentation, code comments, notebooks, tests | done | none | sonnet, medium | 20 Dec | no |
 | T19 | Register lookup baseline and feature-group refits | done | T13 | sonnet, medium | none | no |
+| T20 | Paper float plan: main text and supplementary appendix | done | T19 | sonnet, medium | 13 Dec | no |
 
 Tasks run in the row order of this table, not in id order. Why this order where it is not obvious: T03 runs before T02 because the September snapshot can be overwritten at the next register update. T09 comes before T10 because the heating run is never cut. T11 runs before T12 because the GP is not cuttable.
 
@@ -127,6 +128,11 @@ Acceptance: `pytest` and `ruff check .` pass; CI regeneration diff unchanged (no
 **T19 Register lookup baseline and feature-group refits.** Goal: a third baseline (train adoption rate per building class x construction period) and LASSO refits on feature-group subsets with paired bootstrap gaps, so the report says which groups carry the ranking.
 Files: code/helpers.py (`register_lookup_scores`, `FEATURE_GROUPS`, `feature_groups`, `ABLATION_VARIANTS`, report section and conclusion), code/04_model.ipynb, code/05_figures.ipynb, tests/test_helpers.py, tests/test_data.py, paper/main.tex (one table float), data/processed/predictions.parquet, data/processed/ablation_scores.parquet, figures/ (`ablation.csv`, `table_ablation.tex`, regenerated outputs, README), .github/workflows/ci.yml, README.md, SPEC.md, docs.
 Acceptance: existing model rows of `predictions.parquet`, `gp_cells`, `segments` and `lasso_cv.csv` unchanged; `metrics.csv` and the `.tex` tables only gain rows; second run of 04 and 05 byte-identical; lookup smoothing k = 50 fixed and not tuned; `ablation.csv` gaps equal variant minus LASSO of `metrics.csv`; `pytest` and `ruff check .` pass; stages 02 to 05 under 15 minutes.
+Status: done.
+
+**T20 Paper float plan: main text and supplementary appendix.** Goal: the skeleton compiled to 13 pages of floats with no text, for a paper of about 10 pages; keep the 7 floats that answer the research question in the main text and move the others to an appendix section.
+Files: code/05_figures.ipynb (readable model names in the gap tables, `table_model_gaps_main.tex`, `gp_residual_map.pdf` and `map_adoption.pdf` redrawn 5.0 in wide, feature-group table without the feature column), figures/ (`table_model_gaps.tex`, `table_model_gaps_main.tex`, `table_ablation.tex`, the two maps, README), paper/main.tex, paper/README.md, tests/test_paper.py, tests/test_data.py, TASKS.md, docs.
+Acceptance: `metrics.csv`, `report.md` and all other tables and figures byte-identical; second run of 05 byte-identical; `pytest` and `ruff check .` pass; `main.tex` compiles with no `Float too large` warning; `ENFORCE_NO_PROSE` unchanged.
 Status: done.
 
 ## Author tasks (not delegated to the AI assistant)
