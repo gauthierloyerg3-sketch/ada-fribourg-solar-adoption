@@ -10,9 +10,10 @@ Index of every file in this folder: what it shows and which stage writes it. Eve
 | `table_metrics_rank.tex` | Same label: ROC AUC and average precision with intervals | 05 |
 | `table_metrics_2024.tex` | Test pool, first PV 2024 only: capture at 5% and 10% with intervals | 05 |
 | `table_metrics_2024_rank.tex` | Same label: ROC AUC and average precision with intervals | 05 |
-| `table_model_gaps.tex` | Paired gaps between models in capture at 10% and ROC AUC, with intervals | 05 |
+| `table_model_gaps.tex` | Full table of paired gaps between models in capture at 10% and ROC AUC, with intervals, both labels (appendix) | 05 |
+| `table_model_gaps_main.tex` | Main-text subset of the full table: label `y`, four pairs (LASSO against register lookup, neighbour share and roof yield; neural net against LASSO), same cell strings | 05 |
 | `ablation.csv` | LASSO refits on feature groups and the register lookup: ROC AUC and capture at 10% on the test pool (labels `y` and `y_2024`), and the paired gap to the full LASSO with 95% bootstrap interval | 05 |
-| `table_ablation.tex` | Paper table of `ablation.csv` (label `y`): register lookup, register-only and cumulative refits, drop-one refits, gaps to the full LASSO | 05 |
+| `table_ablation.tex` | Paper table of `ablation.csv` (label `y`): register lookup, register-only and cumulative refits, drop-one refits, gaps to the full LASSO; the groups of each row in notes under the table | 05 |
 | `capture_curve.pdf` | Share of adopters captured against share of buildings ranked, test pool, five ranking models and random | 05 |
 | `adoption_by_yield.pdf` | Adoption rate by decile of yearly roof yield, train and test pools (inverted U) | 05 |
 | `adoption_by_neighbour_share.pdf` | Adoption rate by quintile of the neighbour PV share at 250 m, train and test pools | 05 |

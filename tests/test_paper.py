@@ -21,9 +21,10 @@ FIGURES = ROOT / "figures"
 ENFORCE_NO_PROSE = True
 
 # Outputs listed in figures/README.md that are deliberately not in the paper (one reason per
-# entry). Empty: every .tex table and .pdf figure is used. CSV files are not floats and are not
-# checked.
-NOT_IN_PAPER: set[str] = set()
+# entry). CSV files are not floats and are not checked.
+# table_lasso_coef.tex is the top 25 rows of table_lasso_coef_full.tex, which is in the appendix;
+# the feature-group table (table_ablation.tex) answers the group question in the main text.
+NOT_IN_PAPER: set[str] = {"table_lasso_coef.tex"}
 
 REQUIRED_HEADINGS = [
     r"\begin{abstract}",

@@ -36,122 +36,59 @@
 
 \section{Data set (source and cleaning)}
 % TODO(author): write. Floats for this section:
-%   table_pool_filters, table_register_lag, table_adoption_by_type,
-%   adoption_by_yield, adoption_by_neighbour_share
-\begin{table}[t]
+%   table_pool_filters, adoption_by_yield
+%   (table_register_lag, table_adoption_by_type and adoption_by_neighbour_share are in the appendix section
+%   "Supplementary tables and figures")
+\begin{table}[tbp]
 \centering
 \caption{Buildings removed by each pool filter at both cut-offs. TODO caption (author).}\label{tab:pool_filters}
 \fitwidth{\input{../figures/table_pool_filters.tex}}
 \end{table}
 
-\begin{table}[t]
+\begin{figure}[tbp]
 \centering
-\caption{First installations by start year in the September and November 2026 plant files. TODO caption (author).}\label{tab:register_lag}
-\fitwidth{\input{../figures/table_register_lag.tex}}
-\end{table}
-
-\begin{table}[t]
-\centering
-\caption{Buildings and adoption rate by building category and number of dwellings. TODO caption (author).}\label{tab:adoption_by_type}
-\fitwidth{\input{../figures/table_adoption_by_type.tex}}
-\end{table}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{../figures/adoption_by_yield.pdf}
+\includegraphics[width=0.7\linewidth]{../figures/adoption_by_yield.pdf}
 \caption{Adoption rate by decile of yearly roof yield. TODO caption (author).}\label{fig:adoption_by_yield}
-\end{figure}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{../figures/adoption_by_neighbour_share.pdf}
-\caption{Adoption rate by quintile of the neighbour PV share at 250 m. TODO caption (author).}\label{fig:adoption_by_neighbour_share}
 \end{figure}
 
 \section{Implementation}
 % TODO(author): write. Floats: none planned.
 
 \section{Results}
-% TODO(author): write. Floats for this section:
-%   table_metrics, table_metrics_rank, capture_curve, table_model_gaps, table_ablation,
-%   table_lasso_coef, lasso_cv, map_adoption, gp_residual_map,
-%   table_segments, pca_segments, table_heating_leak
-\begin{table}[t]
+% TODO(author): write. Floats for this section (7 floats in the main text; all others are in the appendix):
+%   table_metrics and table_metrics_rank (one float), capture_curve, table_model_gaps_main,
+%   table_ablation, map_adoption
+\begin{table}[tbp]
 \centering
-\caption{Capture at 5\% and 10\% on the test pool. TODO caption (author).}\label{tab:metrics}
+\caption{Capture at 5\% and 10\%, ROC AUC and average precision on the test pool. TODO caption (author).}\label{tab:metrics}
 \fitwidth{\input{../figures/table_metrics.tex}}
-\end{table}
-
-\begin{table}[t]
-\centering
-\caption{ROC AUC and average precision on the test pool. TODO caption (author).}\label{tab:metrics_rank}
+\medskip
 \fitwidth{\input{../figures/table_metrics_rank.tex}}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[tbp]
 \centering
-\includegraphics[width=\linewidth]{../figures/capture_curve.pdf}
+\includegraphics[width=0.7\linewidth]{../figures/capture_curve.pdf}
 \caption{Capture curve on the test pool. TODO caption (author).}\label{fig:capture_curve}
 \end{figure}
 
-% Wide rows: scaled to the text width. Check legibility once the text is written.
-\begin{table}[t]
+\begin{table}[tbp]
 \centering
-\footnotesize
-\caption{Paired gaps between models. TODO caption (author).}\label{tab:model_gaps}
-\fitwidth{\input{../figures/table_model_gaps.tex}}
+\caption{Paired gaps between the main models on the test pool. TODO caption (author).}\label{tab:model_gaps_main}
+\fitwidth{\input{../figures/table_model_gaps_main.tex}}
 \end{table}
 
-\begin{table}[t]
+\begin{table}[tbp]
 \centering
-\footnotesize
-\caption{TODO caption (author).}\label{tab:ablation}
+\caption{LASSO refits on feature groups and the register lookup, with paired gaps to the full LASSO. TODO caption (author).}\label{tab:ablation}
 \fitwidth{\input{../figures/table_ablation.tex}}
 \end{table}
 
-\begin{table}[t]
-\centering
-\caption{The 25 largest non-zero LASSO coefficients. TODO caption (author).}\label{tab:lasso_coef}
-\fitwidth{\input{../figures/table_lasso_coef.tex}}
-\end{table}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{../figures/lasso_cv.pdf}
-\caption{Grouped cross-validation curve of the LASSO. TODO caption (author).}\label{fig:lasso_cv}
-\end{figure}
-
-\begin{figure}[t]
+\begin{figure}[tbp]
 \centering
 \includegraphics[width=\linewidth]{../figures/map_adoption.pdf}
 \caption{Observed adoption rate and mean LASSO score percentile per 1 km cell, test pool. TODO caption (author).}\label{fig:map_adoption}
 \end{figure}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{../figures/gp_residual_map.pdf}
-\caption{Observed and GP-smoothed LASSO residual per 500 m cell, test pool. TODO caption (author).}\label{fig:gp_residual_map}
-\end{figure}
-
-% 11 columns: scaled to the text width.
-\begin{table}[t]
-\centering
-\footnotesize
-\caption{K-means segments. TODO caption (author).}\label{tab:segments}
-\fitwidth{\input{../figures/table_segments.tex}}
-\end{table}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{../figures/pca_segments.pdf}
-\caption{Test pool on the first two principal components with the segment centres. TODO caption (author).}\label{fig:pca_segments}
-\end{figure}
-
-\begin{table}[t]
-\centering
-\caption{Adoption by date of the heating record. TODO caption (author).}\label{tab:heating_leak}
-\fitwidth{\input{../figures/table_heating_leak.tex}}
-\end{table}
 
 \section{Conclusion}
 % TODO(author): write. Floats: none planned.
@@ -162,26 +99,82 @@
 \section{Declaration of tools}
 % TODO(author): write the declaration from docs/ai_log.md (what was asked of AI sessions, files
 % touched) and docs/decisions.md (choices). Also list code from outside sources (CLAUDE.md, Course rules).
-% Floats for this section (supplementary tables):
-%   table_metrics_2024, table_metrics_2024_rank, table_lasso_coef_full
-\begin{table}[t]
+
+\clearpage
+\section{Supplementary tables and figures}
+% These floats were moved out of the main text to keep it near 10 pages (T20, docs/decisions.md).
+\begin{table}[htbp]
 \centering
-\caption{Capture at 5\% and 10\%, first PV in 2024 only. TODO caption (author).}\label{tab:metrics_2024}
-\fitwidth{\input{../figures/table_metrics_2024.tex}}
+\caption{First installations by start year in the September and November 2026 plant files. TODO caption (author).}\label{tab:register_lag}
+\fitwidth{\input{../figures/table_register_lag.tex}}
 \end{table}
 
-\begin{table}[t]
+\begin{table}[htbp]
 \centering
-\caption{ROC AUC and average precision, first PV in 2024 only. TODO caption (author).}\label{tab:metrics_2024_rank}
+\caption{Buildings and adoption rate by building category and number of dwellings. TODO caption (author).}\label{tab:adoption_by_type}
+\fitwidth{\input{../figures/table_adoption_by_type.tex}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\linewidth]{../figures/adoption_by_neighbour_share.pdf}
+\caption{Adoption rate by quintile of the neighbour PV share at 250 m. TODO caption (author).}\label{fig:adoption_by_neighbour_share}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Adoption by date of the heating record. TODO caption (author).}\label{tab:heating_leak}
+\fitwidth{\input{../figures/table_heating_leak.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Capture, ROC AUC and average precision, first PV in 2024 only. TODO caption (author).}\label{tab:metrics_2024}
+\fitwidth{\input{../figures/table_metrics_2024.tex}}
+\medskip
 \fitwidth{\input{../figures/table_metrics_2024_rank.tex}}
 \end{table}
 
-% 44 rows: [p] puts it on its own page; footnotesize keeps it on one page.
-\begin{table}[p]
+% Wide rows: scaled to the text width. Check legibility once the text is written.
+\begin{table}[htbp]
 \centering
 \footnotesize
+\caption{Paired gaps between models, both labels. TODO caption (author).}\label{tab:model_gaps}
+\fitwidth{\input{../figures/table_model_gaps.tex}}
+\end{table}
+
+% 44 rows: [p] puts it on its own page; scriptsize keeps it on one page.
+\begin{table}[p]
+\centering
+\scriptsize
 \caption{All non-zero LASSO coefficients. TODO caption (author).}\label{tab:lasso_coef_full}
 \fitwidth{\input{../figures/table_lasso_coef_full.tex}}
 \end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\linewidth]{../figures/lasso_cv.pdf}
+\caption{Grouped cross-validation curve of the LASSO. TODO caption (author).}\label{fig:lasso_cv}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../figures/gp_residual_map.pdf}
+\caption{Observed and GP-smoothed LASSO residual per 500 m cell, test pool. TODO caption (author).}\label{fig:gp_residual_map}
+\end{figure}
+
+% 11 columns: scaled to the text width.
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{K-means segments. TODO caption (author).}\label{tab:segments}
+\fitwidth{\input{../figures/table_segments.tex}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../figures/pca_segments.pdf}
+\caption{Test pool on the first two principal components with the segment centres. TODO caption (author).}\label{fig:pca_segments}
+\end{figure}
 
 \end{document}
