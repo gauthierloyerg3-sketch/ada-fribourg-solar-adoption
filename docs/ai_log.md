@@ -30,3 +30,4 @@ Log of the requests made to the AI coding assistant (Claude Code) and the files 
 | 2026-12-09 | T15 finish: re-pinned numpy and scipy for Python 3.11, re-ran stages 02-05 on 3.11 and 3.13, CI to 3.11 | requirements.txt, .github/workflows/ci.yml, README.md, TASKS.md, docs/decisions.md, docs/progress.md, docs/ai_log.md |
 | 2026-12-10 | T18b: docstrings and comments in helpers.py and 01_get_data.py | code/helpers.py, code/01_get_data.py, TASKS.md, docs/progress.md, docs/ai_log.md |
 | 2026-12-10 | T18c: markdown and comments in notebooks 02 to 05 | code/02_clean.ipynb, code/03_features.ipynb, code/04_model.ipynb, code/05_figures.ipynb, TASKS.md, docs/progress.md, docs/ai_log.md |
+| 2026-12-10 | T18d: docstrings and comments in tests | tests/test_helpers.py, tests/test_data.py, tests/test_paper.py, tests/test_hooks.py, TASKS.md, docs/progress.md, docs/ai_log.md |

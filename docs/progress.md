@@ -2,6 +2,11 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-10 (submission cleanup, part d)
+- Done: module docstrings for the four test files (what each guards and why), one-line docstrings on the tests that guard a methodological property (no PV <= T in the pool, neighbour share ignores installations after T, label window, train-only features, heating kept out of the main model, grouped CV and bootstrap, deterministic report), neutral wording for `ENFORCE_NO_PROSE`. Comments and docstrings only: AST of the four files equal to origin/main once docstrings are removed; `pytest` 102 passed, `ruff check .` clean.
+- Found: no comment contradicted the code.
+- Open: none for T18.
+
 ## 2026-12-10 (submission cleanup, part c)
 - Done: markdown cells and comments of notebooks 02 to 05 rewritten (purpose, place in the pipeline, inputs and outputs, section headers, method notes); one markdown cell added in 04. Code cells unchanged (token streams equal to origin/main, outputs empty); stages 02 to 05 re-run on fresh kernels, no committed data or figure changed except PDF byte noise (restored); `pytest` and `ruff check .` pass.
 - Found: input lists of 03 and the output lists of 04 and 05 were incomplete (tariffs, older plant snapshot, heating files, `report.md`) and one comma was missing; fixed in the text. The report template in `helpers.build_report` was reviewed and left unchanged (the generated `report.md` is already neutral).

@@ -1,4 +1,9 @@
-"""Checks on the paper skeleton in paper/. The text is the author's own; these guard the wiring.
+"""Checks on the paper source in paper/main.tex: wiring of figures and tables, not the text.
+
+The prose is written by the author. These tests guard that every figure and table that main.tex
+includes exists, that every output listed in figures/README.md is used in the paper (or excused),
+that the sections follow the course order, and, while the paper is a skeleton, that main.tex holds
+no prose.
 
 Drafted with an AI assistant, see docs/ai_log.md.
 """
@@ -10,12 +15,14 @@ ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT / "paper"
 FIGURES = ROOT / "figures"
 
-# Set to False when the author starts writing text in main.tex: the guard below would fail
-# on his own paragraphs.
+# Switch for test_no_prose_in_main_tex: True while main.tex is a skeleton (commands, comments and
+# short placeholder captions only). Set to False once the author's own paragraphs are added, since
+# the test would reject them.
 ENFORCE_NO_PROSE = True
 
-# Outputs listed in figures/README.md that are deliberately not in the paper (give a reason per
-# entry). Empty today: every .tex table and .pdf figure is used. CSV files are not floats.
+# Outputs listed in figures/README.md that are deliberately not in the paper (one reason per
+# entry). Empty: every .tex table and .pdf figure is used. CSV files are not floats and are not
+# checked.
 NOT_IN_PAPER: set[str] = set()
 
 REQUIRED_HEADINGS = [
@@ -33,6 +40,7 @@ REQUIRED_HEADINGS = [
 
 
 def strip_comments(text):
+    """Remove LaTeX comments (an unescaped % to end of line)."""
     return "\n".join(re.sub(r"(?<!\\)%.*", "", line) for line in text.splitlines())
 
 
@@ -41,6 +49,7 @@ def main_code():
 
 
 def referenced_paths():
+    """(file, path) for every input, include or includegraphics command in the .tex files."""
     out = []
     for tex in sorted(PAPER.glob("*.tex")):
         code = strip_comments(tex.read_text())
@@ -52,6 +61,7 @@ def referenced_paths():
 
 
 def test_every_referenced_path_exists():
+    """A missing figure or table would break the PDF build."""
     refs = referenced_paths()
     assert refs, "main.tex references no figure or table"
     for tex, ref in refs:
@@ -59,12 +69,14 @@ def test_every_referenced_path_exists():
 
 
 def listed_outputs():
+    """Names of the .tex tables and .pdf figures listed in the table of figures/README.md."""
     text = (FIGURES / "README.md").read_text()
     names = re.findall(r"^\| `([^`]+)`", text, flags=re.M)
     return [n for n in names if n.endswith((".tex", ".pdf"))]
 
 
 def test_every_listed_output_is_in_the_paper_or_excused():
+    """Every output the code writes is either used in the paper or explicitly excused."""
     used = {Path(ref).name for _, ref in referenced_paths()}
     listed = listed_outputs()
     assert listed
@@ -74,6 +86,7 @@ def test_every_listed_output_is_in_the_paper_or_excused():
 
 
 def test_section_headings_in_course_order():
+    """Each required heading appears once, in the order the course prescribes."""
     code = main_code()
     positions = []
     for heading in REQUIRED_HEADINGS:
@@ -83,10 +96,10 @@ def test_section_headings_in_course_order():
 
 
 def test_no_prose_in_main_tex():
-    """Guard against AI-written paper text: outside float environments, main.tex may hold only
-    LaTeX commands (lines starting with a backslash), comments and blank lines; no line is over
-    200 characters.
-    Captions are lines inside floats and stay short placeholders."""
+    """Skeleton guard (the paper text is the author's own): outside table and figure floats,
+    main.tex may hold only LaTeX commands (lines starting with a backslash), comments and blank
+    lines, and no line exceeds 200 characters. Lines inside floats (captions) are not checked for
+    prose. Skipped when ENFORCE_NO_PROSE is False."""
     if not ENFORCE_NO_PROSE:
         return
     body = main_code().split(r"\begin{document}", 1)[1]

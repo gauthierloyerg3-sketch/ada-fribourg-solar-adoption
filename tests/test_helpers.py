@@ -1,3 +1,16 @@
+"""Unit tests for code/helpers.py, on small synthetic frames (no committed data needed).
+
+They guard the methodological properties the results rest on, which SPEC.md makes part of
+acceptance test 1: the pool and the labels are leak-free (no building with PV on or before the
+cut-off; a label window that is open at the start and closed at the end), the neighbour share
+counts only installations dated up to the cut-off, features are fitted on the training split only
+and never contain heating or identifier columns, and cross-validation and bootstrap resampling
+keep municipalities (groups) whole and are reproducible. The ranking metric and the report text
+are checked as well.
+
+Drafted with an AI assistant, see docs/ai_log.md.
+"""
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -26,6 +39,7 @@ from helpers import (
 
 
 def test_capture_perfect_ranking_at_base_rate():
+    """capture_at_k is 1 when the top-k share holds every adopter."""
     y = [1, 1, 0, 0, 0, 0, 0, 0, 0, 0]
     score = [0.9, 0.8, 0.5, 0.4, 0.3, 0.2, 0.1, 0.05, 0.02, 0.01]
     assert capture_at_k(y, score, 0.2) == 1.0
@@ -52,6 +66,7 @@ def test_capture_mixed_example():
 
 
 def test_capture_ties_broken_by_original_order():
+    """Tied scores are ranked in input order, so the metric is deterministic."""
     y = [0, 1, 0, 1]
     score = [1.0, 1.0, 1.0, 1.0]
     assert capture_at_k(y, score, 0.5) == 0.5  # top two are idx 0, 1
@@ -76,7 +91,7 @@ def test_capture_no_positives():
 
 
 def make_pv():
-    # Building 1 has two plants (earliest counts), building 2 has one, one plant has no egid
+    # Fixture: building 1 has two plants (earliest counts), building 2 has one, one has no egid
     return pd.DataFrame(
         {
             "egid": pd.array([1, 1, 2, None], dtype="Int64"),
@@ -86,7 +101,7 @@ def make_pv():
 
 
 def make_buildings(**overrides):
-    # One clean building; tests change one column at a time
+    # Fixture: one building that passes every pool filter; tests override one column at a time
     row = {"egid": 10, "gbauj": 1980.0, "gbaup": 8015.0, "suitable_area_m2": 50.0}
     row.update(overrides)
     return pd.DataFrame([row])
@@ -105,6 +120,7 @@ def test_build_pool_keeps_clean_building():
 
 
 def test_build_pool_excludes_pv_on_or_before_cutoff():
+    """Leakage guard: a building with PV dated up to T (inclusive) is not at risk at T."""
     first = pd.Series([pd.Timestamp("2021-12-31")], index=[10])
     assert build_pool(make_buildings(), first, "2021-12-31").empty
     earlier = pd.Series([pd.Timestamp("2015-06-01")], index=[10])
@@ -112,6 +128,7 @@ def test_build_pool_excludes_pv_on_or_before_cutoff():
 
 
 def test_build_pool_keeps_pv_after_cutoff():
+    """PV dated after T is the future outcome, not a reason to leave the pool."""
     first = pd.Series([pd.Timestamp("2022-01-01")], index=[10])
     assert list(build_pool(make_buildings(), first, "2021-12-31")["egid"]) == [10]
 
@@ -155,6 +172,7 @@ def test_pool_status_reasons_and_priority():
 
 
 def test_make_label_start_exclusive_end_inclusive():
+    """Window (T, T + 2 years]: PV dated exactly T is not a new adoption; on the end date it is."""
     first = pd.Series(
         pd.to_datetime(["2021-12-31", "2022-01-01", "2023-12-31", "2024-01-01"]),
         index=[1, 2, 3, 4],
@@ -169,6 +187,7 @@ LINE = np.array([[0.0, 0.0], [60.0, 0.0], [100.0, 0.0], [100.1, 0.0], [500.0, 0.
 
 
 def test_neighbours_exclude_self_and_include_radius_boundary():
+    """A building is not its own neighbour; the radius is inclusive."""
     count, share = neighbour_pv_share(LINE, np.array([True, True, True, True, False]), 100)
     # point 0: points 1 and 2 (exactly 100 m) are neighbours, point 3 (100.1 m) is not
     assert count[0] == 2
@@ -184,6 +203,7 @@ def test_share_is_zero_without_neighbours():
 
 
 def test_own_pv_does_not_count():
+    """The feature must not contain the building's own PV status (it would leak the label)."""
     # two points, only the first has PV: the first sees no PV, the second sees one of one
     xy = np.array([[0.0, 0.0], [10.0, 0.0]])
     count, share = neighbour_pv_share(xy, np.array([True, False]), 50)
@@ -207,6 +227,7 @@ def test_identical_coordinates_are_neighbours():
 
 
 def test_neighbour_pv_dated_at_cutoff_counts_and_after_does_not():
+    """Leakage guard (SPEC.md acceptance test 1): the share ignores installations after T."""
     cutoff = "2021-12-31"
     pv = pd.DataFrame(
         {
@@ -267,6 +288,7 @@ def test_features_standardised_on_train_and_complete():
 
 
 def test_features_use_train_parameters_only():
+    """Standardisation and decile bins come from the training split; test data cannot move them."""
     train = make_model_table()
     test = make_model_table(seed=1)
     test["yield_kwh"] = 1e6  # far above the train range
@@ -288,6 +310,8 @@ def test_features_drop_constant_column_and_group_rare_levels():
 
 
 def test_features_have_no_forbidden_or_heating_columns():
+    """Ids, labels, raw coordinates, municipality number, raw tariff level and heating
+    columns never reach the main model (location enters only through derived features)."""
     train = make_model_table()
     x = apply_features(train, fit_features(train))
     forbidden = {"egid", "cutoff", "split", "y", "y_2024", "ggdenr", "gkode", "gkodn"}
@@ -302,6 +326,7 @@ def test_features_have_no_forbidden_or_heating_columns():
 
 
 def test_grouped_cv_never_splits_a_group():
+    """Folds are grouped by municipality, so validation never shares a group with fitting."""
     groups = np.repeat(np.arange(23), np.arange(1, 24))  # 23 groups of unequal size
     folds = grouped_cv(groups, n_splits=5)
     assert len(folds) == 5
@@ -316,6 +341,7 @@ def test_grouped_cv_never_splits_a_group():
 
 
 def test_cluster_bootstrap_is_reproducible_and_seed_dependent():
+    """Same seed, same resamples (reproducible intervals); another seed gives others."""
     groups = np.repeat(np.arange(30), 3)
     a = cluster_bootstrap_indices(groups, 5, seed=0)
     b = cluster_bootstrap_indices(groups, 5, seed=0)
@@ -326,6 +352,7 @@ def test_cluster_bootstrap_is_reproducible_and_seed_dependent():
 
 
 def test_cluster_bootstrap_draws_whole_groups_k_times():
+    """The resampling unit is the group: its rows enter together, as often as it was drawn."""
     groups = np.repeat(np.arange(20), np.arange(1, 21))  # groups of unequal size
     sizes = np.bincount(groups)
     for idx in cluster_bootstrap_indices(groups, 10, seed=3):
@@ -352,6 +379,7 @@ def add_heating(df, seed=1):
 
 
 def test_main_path_still_refuses_heating_columns_in_the_extended_table():
+    """The headline model rejects heating columns even when the table carries them."""
     train = add_heating(make_model_table())
     # Without `extra`, any heating column raises, including the new ones
     with pytest.raises(ValueError):
@@ -364,6 +392,7 @@ def test_main_path_still_refuses_heating_columns_in_the_extended_table():
 
 
 def test_sensitivity_path_accepts_only_the_named_heating_columns():
+    """The heating sensitivity run opts in by name; raw register columns stay refused."""
     train = add_heating(make_model_table())
     names = ["heat_source", "heat_updated_after", "heat_date_missing"]
     params = fit_features(train, extra=names)
@@ -439,7 +468,7 @@ def test_format_interval_and_latex_escape():
     assert latex_escape("a_b & 5%") == "a\\_b \\& 5\\%"
 
 
-# --- Results report (synthetic frames) ---
+# --- Results report: build_report on synthetic metric, gap, GP, segment and CV frames ---
 
 REPORT_HEADINGS = [
     "## What was run",
@@ -514,6 +543,7 @@ def _report(gaps=None, p_test=0.4):
 
 
 def test_gap_verdict_three_cases():
+    """A model beats another only if the whole bootstrap interval of the gap is above 0."""
     assert gap_verdict(0.01, 0.05) == "beats"
     assert gap_verdict(-0.05, -0.01) == "is below"
     assert gap_verdict(-0.01, 0.05) == "no detectable difference"
@@ -572,4 +602,5 @@ def test_report_spatial_verdict_and_roof_yield_below_random():
 
 
 def test_report_is_deterministic():
+    """The report depends only on its inputs and seed, so a re-run reproduces it byte for byte."""
     assert _report() == _report()
