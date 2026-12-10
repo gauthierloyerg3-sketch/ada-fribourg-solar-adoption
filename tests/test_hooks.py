@@ -32,6 +32,9 @@ def run_hook(tool_name, tool_input):
         "source .venv/bin/activate; python code/01_get_data.py plants_2026_09 roofs",
         "rm data/processed/pv_fr.parquet",
         "mv data/processed/roofs_fr.parquet /tmp/",
+        ".venv/bin/python -u code/01_get_data.py",
+        "time python3 code/01_get_data.py buildings",
+        "./code/01_get_data.py",
     ],
 )
 def test_blocks_commands_that_rewrite_frozen_extracts(command):
@@ -48,6 +51,11 @@ def test_blocks_commands_that_rewrite_frozen_extracts(command):
         "python -c \"import pandas as pd; pd.read_parquet('data/processed/pv_fr.parquet')\"",
         "git diff --stat data/processed/buildings_fr.parquet",
         "jupyter nbconvert --to notebook --execute code/02_clean.ipynb",
+        "cat code/01_get_data.py",
+        "grep -n SOURCES code/01_get_data.py",
+        "git diff -- code/01_get_data.py",
+        "ruff check code/01_get_data.py",
+        "sed -n 1,20p code/01_get_data.py | head",
     ],
 )
 def test_allows_other_commands(command):

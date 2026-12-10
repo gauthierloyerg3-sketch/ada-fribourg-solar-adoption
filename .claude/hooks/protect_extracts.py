@@ -43,12 +43,39 @@ def split_commands(command):
     return commands
 
 
+PREFIXES = {"time", "env", "nohup", "exec"}
+
+
+def stage01_args(words):
+    """Arguments after 01_get_data.py if this simple command runs it, else None.
+
+    A run is the script as the command word, or as the first non-option argument of a
+    python interpreter. Commands that only mention the file (cat, grep, git diff, ruff) are not.
+    """
+    i = 0
+    while i < len(words) and (words[i] in PREFIXES or "=" in words[i].split("/")[0]):
+        i += 1  # skip prefixes such as `time` and `VAR=value`
+    if i >= len(words):
+        return None
+    head = PurePath(words[i]).name
+    if head == "01_get_data.py":
+        return words[i + 1 :]
+    if head.startswith("python"):
+        rest = words[i + 1 :]
+        while rest and rest[0].startswith("-"):
+            rest = rest[1:]
+        if rest and PurePath(rest[0]).name == "01_get_data.py":
+            return rest[1:]
+    return None
+
+
 def check_bash(command):
     """Return a reason to block the Bash command, or None."""
     for words in split_commands(command):
         names = [PurePath(w).name for w in words]
-        if "01_get_data.py" in names:
-            sources = [w for w in words[names.index("01_get_data.py") + 1 :] if w[:1] != "-"]
+        args = stage01_args(words)
+        if args is not None:
+            sources = [w for w in args if w[:1] != "-"]
             if not sources or not set(sources) <= SAFE_SOURCES:
                 return (
                     "stage 01 may only run with plants_2026_09 or tariffs; "
