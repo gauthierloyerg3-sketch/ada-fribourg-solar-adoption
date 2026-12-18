@@ -20,9 +20,10 @@ ENFORCE_NO_PROSE = False
 
 # Outputs listed in figures/README.md that are deliberately not in the paper (one reason per
 # entry). CSV files are not floats and are not checked.
-# table_lasso_coef.tex is the top 25 rows of table_lasso_coef_full.tex, which is in the appendix;
-# the feature-group table (table_ablation.tex) answers the group question in the main text.
-NOT_IN_PAPER: set[str] = {"table_lasso_coef.tex"}
+# The appendix shows table_lasso_coef.tex (the 25 largest coefficients) and the main text the
+# four main gaps (table_model_gaps_main.tex); the full versions stay in figures/ and the paper
+# cites their paths.
+NOT_IN_PAPER: set[str] = {"table_lasso_coef_full.tex", "table_model_gaps.tex"}
 
 REQUIRED_HEADINGS = [
     r"\begin{abstract}",

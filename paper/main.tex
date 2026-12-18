@@ -15,6 +15,9 @@
 \usepackage[colorlinks=true,allcolors=blue!50!black]{hyperref}
 \fi
 
+% Let TeX stretch spaces a little rather than push long words (paths, names) into the margin.
+\setlength{\emergencystretch}{2em}
+
 % Shrink a table to the text width only when it is wider; never enlarge a small one.
 \newcommand{\fitwidth}[1]{\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{#1}}
 \newcommand{\capk}[1]{\mathrm{Cap}@#1}
@@ -30,7 +33,7 @@
 \maketitle
 
 \begin{abstract}
-Utilities, installers and municipalities that want to accelerate rooftop solar need to know which buildings are likely to adopt next. We rank the residential buildings of the canton of Fribourg, Switzerland, by their probability of a first photovoltaic (PV) installation within two years, using four public federal sources only: the building register, the register of production plants, the national roof suitability survey and municipal electricity tariffs. Models are fitted on the 2022--2023 adoption wave and evaluated out of time on 2024--2025, on 51,725 buildings of which 4,020 adopt. An L1-penalised logistic regression (LASSO) reaches a test ROC AUC of 0.664 and captures 19.5\% of adopters in its top decile, a lift of 1.95 over random. It beats rankings by roof yield and by neighbours' PV share, but a smoothed lookup of past adoption rates by building class and construction period comes within 0.003 of its top-decile capture. Construction period and building type carry the ranking. Roof yield adds nothing detectable and, used alone, ranks below random. Small neural networks add nothing, and no spatial structure is left in the out-of-time residuals.
+Utilities, installers and municipalities that want to accelerate rooftop solar need to know which buildings are likely to adopt next. We rank the residential buildings of the canton of Fribourg, Switzerland, by their probability of a first photovoltaic (PV) installation within two years, using four public federal sources only: the building register, the register of production plants, the national roof suitability survey and municipal electricity tariffs. Models are fitted on the 2022--2023 adoption wave and evaluated out of time on 2024--2025, on 51,725 buildings of which 4,020 adopt. An L1-penalised logistic regression (LASSO) reaches a test ROC AUC of 0.664 and captures 19.5\% of adopters in its top decile, a lift of 1.95 over random. It beats rankings by roof yield and by neighbours' PV share. Against a smoothed lookup of past adoption rates by building class and construction period it leads on ROC AUC but ties on top-decile capture (a gap of 0.003); in a second backtest, fitted on 2020--2021 and scored on 2022--2023, it leads on both, by 3.0 points on capture. Construction period and building type carry the ranking in both waves. Roof yield adds nothing detectable and, used alone, ranks below random. Small neural networks add nothing, and no spatial structure is left in the out-of-time residuals.
 \end{abstract}
 
 \ifsiam
@@ -40,20 +43,20 @@ solar photovoltaics, technology adoption, LASSO, out-of-time validation, Gaussia
 \fi
 
 \section{Introduction}
-Switzerland's Energy Strategy 2050 counts on rooftop photovoltaics to replace much of its nuclear generation, and most of the untapped rooftop potential sits on residential buildings. Whether it is realised depends on many individual investment decisions. Those who try to speed these decisions up (utilities planning grid reinforcement, installers allocating sales effort, municipalities running campaigns) face the same practical question: \emph{which buildings are most likely to install next?} A good ranking lets a fixed outreach budget reach more of them.
+Under its Energy Strategy 2050, Switzerland is phasing out nuclear power and expanding new renewables, and rooftops are its largest untapped domestic resource: suitable Swiss roofs could produce about 24~TWh a year, more than 40\% of national electricity demand \cite{Walch2020}. Whether this potential is realised depends on many individual investment decisions. Those who try to speed these decisions up (utilities planning grid reinforcement, installers allocating sales effort, municipalities running campaigns) face the same practical question: \emph{which buildings are most likely to install next?} A good ranking lets a fixed outreach budget reach more of them.
 
-We build and evaluate such a ranking for the canton of Fribourg under three constraints. The data are \emph{public only}: the federal building register (GWR), the register of production plants, the roof suitability survey (\emph{Sonnendach}) and ElCom's municipal tariffs, so no survey or customer file is needed. The evaluation is \emph{out of time}: models are fitted on the 2022--2023 wave and scored on 2024--2025, after the boom had cooled. This is the forecaster's real situation. And the bar is not random guessing but \emph{simple baselines} a practitioner could build in an afternoon.
+We build and evaluate such a ranking for the canton of Fribourg under three constraints. The data are \emph{public only}: the federal building register (GWR), the register of production plants, the roof suitability survey (\emph{Sonnendach}) and ElCom's municipal tariffs, so no survey or customer file is needed. The evaluation is \emph{out of time}: models are fitted on the 2022--2023 wave and scored on 2024--2025, after the boom had cooled. This is the forecaster's real situation, and a second backtest (fitted on 2020--2021, scored on 2022--2023) checks that the conclusions do not depend on one wave. The bar is not random guessing but \emph{simple baselines} a practitioner could build in an afternoon.
 
-The contributions are a reproducible, leakage-guarded pipeline from raw federal files to a ranked pool, a comparison of a LASSO and two small neural networks against three baselines with paired cluster-bootstrap intervals, a decomposition of the ranking by feature group, and a Gaussian-process check for leftover spatial structure. The headline is sobering but useful: the LASSO beats random, roof yield and neighbours' PV share, but only marginally improves on a lookup by building class and construction period. Roof yield, the variable most PV marketing leads with, ranks below random on its own.
+The contributions are a reproducible, leakage-guarded pipeline from raw federal files to a ranked pool, a comparison of a LASSO and two small neural networks against three baselines with paired cluster-bootstrap intervals, a decomposition of the ranking by feature group, a Gaussian-process check for leftover spatial structure, and a second out-of-time backtest. The headline is sobering but useful: the LASSO beats random, roof yield and neighbours' PV share, but improves only modestly on a lookup by building class and construction period. Roof yield, the most visible measure of a roof's solar potential, ranks below random on its own.
 
 Section~\ref{sec:rq} states the question and the literature, Section~\ref{sec:method} the method, Section~\ref{sec:data} the data, Section~\ref{sec:impl} the implementation, Section~\ref{sec:results} the results, and Section~\ref{sec:conclusion} concludes.
 
 \section{Research question and literature}\label{sec:rq}
 \paragraph{Research question} \emph{Using public Swiss federal data only, how well can residential buildings in the canton of Fribourg be ranked by their probability of a first PV installation within two years, and which building traits carry that ranking?} Four sub-questions follow. (Q1) Does a penalised model beat transparent baselines out of time? (Q2) Which groups of traits (type, construction period, roof, neighbourhood, tariff) contribute? (Q3) Do non-linear interactions add anything? (Q4) Is spatial structure left in the residuals? The question is predictive: a trait that ranks well need not cause adoption.
 
-\paragraph{Diffusion and peer effects} Diffusion models combine independent adoption with imitation of earlier adopters \cite{Bass1969,Rogers2003}. For rooftop PV, imitation has a spatial footprint: installations raise further adoption in the same Californian zip code \cite{BollingerGillingham2012}, with effects that decay with distance and time \cite{GrazianoGillingham2015}, and imitation is highly localised in Germany \cite{RodeWeber2016}. Our neighbour PV share within 100~m and 250~m is the predictive counterpart. It does not identify a peer effect, since neighbours also share income, housing stock and installers \cite{Manski1993}. For ranking this does not matter; for interpretation it does.
+\paragraph{Diffusion and peer effects} Diffusion models combine independent adoption with imitation of earlier adopters \cite{Bass1969,Rogers2003}. For rooftop PV, imitation has a spatial footprint: installations raise further adoption in the same Californian zip code \cite{BollingerGillingham2012}, with effects that decay with distance and time \cite{GrazianoGillingham2015}, and imitation is highly localised in Germany \cite{RodeWeber2016}. In Switzerland, social contagion in PV adoption works through both learning and imitation \cite{Baranzini2017}, and an address-level model for Fresno puts the radius over which this influence decays at about 210~m \cite{BartonHenry2021}. Our neighbour PV share within 100~m and 250~m is the predictive counterpart. It does not identify a peer effect, since neighbours also share income, housing stock and installers \cite{Manski1993}. For ranking this does not matter; for interpretation it does.
 
-\paragraph{Determinants and machine learning} Cross-sectional studies relate PV density to income, education, ownership, housing type and solar resource \cite{Kwan2012}. Owner-occupied single-family houses adopt more than multi-unit buildings, where ownership is shared and the benefit is split between owners and tenants. The register has no income or ownership data, so building category, dwellings and construction period stand in for them. Most machine-learning work on PV targets \emph{detection} of existing systems from imagery \cite{Yu2018}. We do the reverse: we know every registered system and want to anticipate the next ones, from tabular data on a modest CPU. We use the LASSO \cite{Tibshirani1996}, a small multilayer perceptron to test for interactions \cite{Hastie2009}, and a Gaussian process \cite{RasmussenWilliams2006} for spatial structure.
+\paragraph{Determinants and machine learning} Cross-sectional studies relate PV density to income, education, ownership, housing type and solar resource \cite{Kwan2012}. For Switzerland, a clustering of about 1,300 adopters into profiles points to building renovation as a moment to target \cite{MartinezAlcaraz2025}. We also expect multi-unit buildings to adopt less, since ownership is shared and the benefit is split between owners and tenants. The register has no income or ownership data, so building category, dwellings and construction period stand in for them. Most machine-learning work on PV targets \emph{detection} of existing systems from imagery \cite{Yu2018}. A smaller strand predicts adopters: with household-level consumer data, gradient-boosted trees raise the share of adopters correctly identified from 66\% to 87\% relative to a regression \cite{Dong2023}. We do the reverse of detection, and from public registers only: we know every registered system and want to anticipate the next ones, from tabular data on a modest CPU. We use the LASSO \cite{Tibshirani1996}, a small multilayer perceptron to test for interactions \cite{Hastie2009}, and a Gaussian process \cite{RasmussenWilliams2006} for spatial structure.
 
 \paragraph{Evaluation} With adoption below 10\%, accuracy is uninformative. Practitioners care about the top of the list, so the headline metric is the share of adopters captured in the top 5\% and 10\%, complemented by the ROC AUC \cite{Fawcett2006} and the average precision, which is more sensitive to the top of an imbalanced ranking \cite{SaitoRehmsmeier2015}. Adoption clusters within municipalities, so intervals come from a bootstrap that resamples whole municipalities \cite{EfronTibshirani1993,Cameron2008}.
 
@@ -74,7 +77,7 @@ Three baselines were fixed before any model was fitted. \emph{Roof yield} ranks 
 \hat p_{c} = \frac{S_c + k\,\bar y}{N_c + k},\qquad
 \hat p_{cp} = \frac{S_{cp} + k\,\hat p_{c}}{N_{cp} + k},
 \end{equation}
-where $S$ and $N$ count training adopters and buildings and $\bar y$ is the training base rate.
+where $S$ and $N$ count training adopters and buildings and $\bar y$ is the training base rate. The lookup and the feature-group refits below were prototyped on the committed data, test split included, before they were implemented; their definitions were then fixed without tuning and are reported whatever the result.
 
 The headline model is an L1-penalised logistic regression with balanced class weights $w_y = n/(2n_y)$,
 \begin{equation}
@@ -82,7 +85,7 @@ The headline model is an L1-penalised logistic regression with balanced class we
 \end{equation}
 $C$ is chosen on ten values in $[10^{-3}, 10^{-1}]$ by five-fold cross-validation \emph{grouped by municipality}, so no municipality is split across folds. With balanced weights the scores are not probabilities; only their order is used.
 
-Two multilayer perceptrons (16 hidden units; 32 and 16) with ReLU, Adam and weight decay $10^{-4}$ use the same inputs. Both architectures were fixed in advance. Training length is the epoch with the best validation ROC AUC on 20\% of municipalities held out from the training split, after which the network is refitted on the whole split. Finally, a \emph{heating sensitivity run} adds the heating source (and, in a variant, the heating record date) to the LASSO. It is a leakage-contaminated upper bound, not a candidate model.
+Two multilayer perceptrons (16 hidden units; 32 and 16) with ReLU, Adam and weight decay $10^{-4}$ use the same inputs. Both architectures were fixed in advance. Training length is the epoch with the best validation ROC AUC on 20\% of municipalities held out from the training split, after which the network is refitted on the whole split. This stopping rule replaced a first version (scikit-learn's accuracy-based early stopping) that stopped under-fitted on the training split; the architectures were not changed. Finally, a \emph{heating sensitivity run} adds the heating source (and, in a variant, the heating record date) to the LASSO. It is a leakage-contaminated upper bound, not a candidate model.
 
 \subsection{Evaluation}
 For a score $s$ on $n$ buildings with $P$ adopters, the capture at $k$ is the share of adopters in the top $\lceil kn\rceil$:
@@ -90,6 +93,8 @@ For a score $s$ on $n$ buildings with $P$ adopters, the capture at $k$ is the sh
 \capk{k} = \frac{1}{P}\sum_{i \in \text{top}\,\lceil kn\rceil(s)} y_i ,
 \end{equation}
 with ties broken by building identifier; random ranking gives $k$. We report $k = 5\%$ and $10\%$, the ROC AUC, the average precision (random gives the base rate) and the lift, the top-10\% hit rate over the base rate. Intervals come from a cluster bootstrap over the 119 municipalities ($B = 200$, seed 0, 95\% percentile intervals). The same draws serve every model, so differences between models are \emph{paired}: one model beats another when the interval of the gap excludes zero. With many comparisons this rule is descriptive, not a formal test.
+
+\paragraph{Second backtest} The whole recipe (baselines, LASSO with $C$ re-chosen by the same grouped cross-validation, feature-group refits) is refitted on the pool at $T=$ 2019-12-31 (label 2020--2021) and scored on the training pool at 2021-12-31 (label 2022--2023), with the same bootstrap. No fit, fold or choice of $C$ sees a label after 2021. The scored buildings are the training pool of the main model, so this checks transfer across waves, not across buildings.
 
 \paragraph{Feature groups} Coefficients on 51 correlated dummies do not say which traits matter. We therefore refit the LASSO at the same $C$ on subsets of the five groups: the register groups alone (type, period), then adding roof, then neighbours, and the full model minus each group. A drop-one gap measures what a group adds given the others. Groups overlap, so gaps do not add up.
 
@@ -106,7 +111,7 @@ with $u_c$ the cell centre and $\alpha_c = n_c^{-2}\sum_{i\in c} p_i(1-p_i)$ the
 
 \paragraph{Cleaning} Residential buildings hold 95\% of the first installations of 2022--2023 (6,062 of 6,387). The 80,429 other buildings are mostly small annexes with sparse attributes, so they are left out. Roof surfaces are aggregated per building (total and suitable area, best class, yield of class $\ge 3$ surfaces). A building without a roof record is kept apart from one whose roof is entirely unsuitable. The construction period is filled for 97\% of residential buildings and the exact year for only 37\%, so the model uses the period. Two municipality numbers without a tariff row get the canton median, with a flag (1.5--2.0\% of the pool).
 
-\paragraph{Pool filters} Table~\ref{tab:pool_filters} takes the at-risk population to the pool. New builds adopt at 21.7\% (train) and 27.9\% (test), three times the pool rate. Their PV is a construction decision rather than a retrofit, so they are excluded. Buildings without a roof record adopt at 5.0\% against 8.6\%, so dropping them removes a low-adoption group. This is a coverage limitation. The pools hold 56,572 buildings with 4,847 adopters (8.6\%) for training and 51,725 with 4,020 (7.8\%) for testing.
+\paragraph{Pool filters} Table~\ref{tab:pool_filters} takes the at-risk population to the pool. New builds adopt at 21.7\% (train) and 27.9\% (test), three times the pool rate. Their PV is a construction decision rather than a retrofit, so they are excluded. The rule uses the same year (2020) at every cut-off rather than a window before $T$, so how recent the newest kept buildings are differs slightly between pools. Buildings without a roof record adopt at 5.0\% against 8.6\%, so dropping them removes a low-adoption group. This is a coverage limitation. The pools hold 56,572 buildings with 4,847 adopters (8.6\%) for training and 51,725 with 4,020 (7.8\%) for testing.
 
 \begin{table}[!tbp]
 \centering
@@ -131,7 +136,7 @@ with $u_c$ the cell centre and $\alpha_c = n_c^{-2}\sum_{i\in c} p_i(1-p_i)$ the
 \section{Implementation}\label{sec:impl}
 Five stages, one file each, each reading only what the previous one saved. \texttt{01\_get\_data.py}, the only stage that uses the network, writes the Fribourg extracts. \texttt{02\_clean} builds the population with roof aggregates. \texttt{03\_features} builds the pools, features and labels. \texttt{04\_model} fits every ranking and the spatial and segment analyses. \texttt{05\_figures} computes the metrics and writes every figure and table of this paper. Shared logic (pool, labels, neighbour shares, encodings, the lookup, grouped folds, the cluster bootstrap, the capture metric) lives in one unit-tested module.
 
-The stack is small enough for a CPU-only course workspace: pandas and PyArrow, SciPy's k-d tree for neighbour shares (76,171 points in seconds), scikit-learn \cite{Pedregosa2011} for every model including the networks and the GP (constant $\times$ RBF plus white noise, length scale bounded to 0.3--50~km), and Matplotlib for grid maps without boundary files. Seeds are fixed and score ties are broken by building identifier, so two runs give byte-identical outputs. Tests guard against leakage: no pool building has PV by the cut-off, neighbour shares ignore later installations, encodings are fitted on training data, and heating columns raise an error in the main feature functions. Continuous integration runs the linter, 119 tests and notebooks 02 to 05 on fresh kernels for every change, and checks that the regenerated tables equal the committed ones. On a four-core container, stages 02 to 05 take about 11 minutes.
+The stack is small enough for a CPU-only course workspace: pandas and PyArrow, SciPy's k-d tree for neighbour shares (76,171 points in seconds), scikit-learn \cite{Pedregosa2011} for every model including the networks and the GP (constant $\times$ RBF plus white noise, length scale bounded to 0.3--50~km), and Matplotlib for grid maps without boundary files. Seeds are fixed and score ties are broken by building identifier, so two runs give byte-identical outputs. Tests guard against leakage: no pool building has PV by the cut-off, neighbour shares ignore later installations, encodings are fitted on training data, and heating columns raise an error in the main feature functions. Continuous integration runs the linter, 127 tests and notebooks 02 to 05 on fresh kernels for every change, and checks that the regenerated tables equal the committed ones. On a four-core container, stages 02 to 05 take about 11 minutes.
 
 \section{Results}\label{sec:results}
 \subsection{Headline ranking (Q1)}
@@ -153,7 +158,9 @@ Ranking by roof yield is \emph{worse than random} (ROC AUC 0.481 [0.469, 0.493],
 \caption{Capture curves on the test pool: share of 2024--2025 adopters found when visiting buildings in score order. The diagonal is random; vertical lines mark 5\% and 10\%. Roof yield lies below the diagonal over the first half.}\label{fig:capture_curve}
 \end{figure}
 
-The paired gaps (Table~\ref{tab:model_gaps_main}) confirm that the LASSO beats roof yield and neighbour share on both metrics. Against the lookup it wins on ROC AUC by 0.017 [0.010, 0.024], but the top-decile gap, 0.003 [$-0.013$, 0.023], is not distinguishable from zero. A campaign visiting the top 10\% would reach as many adopters with the lookup table. The LASSO orders the rest of the pool better.
+The paired gaps (Table~\ref{tab:model_gaps_main}) confirm that the LASSO beats roof yield and neighbour share on both metrics. Against the lookup it wins on ROC AUC by 0.017 [0.010, 0.024], but the top-decile gap, 0.003 [$-0.013$, 0.023], is not distinguishable from zero. On this wave, a campaign visiting the top 10\% would reach as many adopters with the lookup table, and the LASSO orders the rest of the pool better.
+
+The second backtest (Table~\ref{tab:backtest}) qualifies the tie. Fitted on 2020--2021 and scored on 2022--2023, the LASSO captures 19.7\% [18.0, 21.0] with a ROC AUC of 0.677 [0.663, 0.691], and leads the lookup by 3.0 points [1.4, 4.4] in capture and by 0.021 [0.015, 0.026] in ROC AUC. Roof yield is again below random (ROC AUC 0.470) and neighbour share again in between (0.591). The LASSO's lead in ROC AUC holds in both waves; its lead at the top of the list appears in one of the two.
 
 \begin{table}[!tbp]
 \centering
@@ -161,10 +168,16 @@ The paired gaps (Table~\ref{tab:model_gaps_main}) confirm that the LASSO beats r
 \fitwidth{\input{../figures/table_model_gaps_main.tex}}
 \end{table}
 
-\subsection{Which traits carry the ranking (Q2)}
-Removing the construction period costs most (Table~\ref{tab:ablation}): $-0.032$ [$-0.038$, $-0.026$] in ROC AUC and $-2.9$ points [$-4.2$, $-1.6$] in top-decile capture. Removing the building type costs 0.015 in ROC AUC and the neighbour shares 0.006. Removing the roof group makes no detectable difference ($-0.001$ [$-0.003$, 0.001]). The register groups alone already reach a ROC AUC of 0.655 and a capture of 18.8\%. Roof brings it to 0.658, neighbours to 0.664, and the tariff adds nothing visible. In the full model the largest negative coefficients go to buildings with three or more dwellings, buildings before 1919 and partly residential buildings, and the largest positive ones to footprint, purely residential use and the periods from 1996 to 2015 (Table~\ref{tab:lasso_coef_full}). Correlated dummies share their signal, so single coefficients are not interpreted further.
+\begin{table}[!tbp]
+\centering
+\caption{Second backtest: rankings fitted on the 2019 pool (label 2020--2021) and scored on the 2021 pool (56,572 buildings, 4,847 adopters, label 2022--2023), same pool rules and features. 95\% paired municipality-bootstrap intervals; gaps are first minus second, or row minus full LASSO.}\label{tab:backtest}
+\fitwidth{\input{../figures/table_backtest.tex}}
+\end{table}
 
-Two readings of the period effect are plausible, and our data cannot separate them. Buildings from the 1990s and 2000s are reaching the age of roof and heating renovation, when PV is usually added. Older stock includes protected and multi-owner buildings where installation is harder. Either way, the signal is about a building's \emph{decision context} more than its solar resource.
+\subsection{Which traits carry the ranking (Q2)}
+Removing the construction period costs most (Table~\ref{tab:ablation}): $-0.032$ [$-0.038$, $-0.026$] in ROC AUC and $-2.9$ points [$-4.2$, $-1.6$] in top-decile capture. Removing the building type costs 0.015 in ROC AUC and the neighbour shares 0.006. Removing the roof group makes no detectable difference ($-0.001$ [$-0.003$, 0.001]). The register groups alone already reach a ROC AUC of 0.655 and a capture of 18.8\%. Roof brings it to 0.658, neighbours to 0.664, and the tariff adds nothing visible. In the full model the largest negative coefficients go to buildings with three or more dwellings, buildings before 1919 and partly residential buildings, and the largest positive ones to footprint, purely residential use and the periods from 1996 to 2015 (Table~\ref{tab:lasso_coef}). Correlated dummies share their signal, so single coefficients are not interpreted further. The backtest repeats the ordering: removing the period costs 0.032 in ROC AUC again and the type 0.024, while removing roof or neighbours costs less than 0.005.
+
+Two readings of the period effect are plausible, and our data cannot separate them. Buildings from the 1990s and 2000s are reaching the age of roof and heating renovation, a moment Swiss adopter profiles single out \cite{MartinezAlcaraz2025}. Older stock includes protected and multi-owner buildings where installation is harder. Either way, the signal is about a building's \emph{decision context} more than its solar resource.
 
 \begin{table}[!tbp]
 \centering
@@ -173,7 +186,7 @@ Two readings of the period effect are plausible, and our data cannot separate th
 \end{table}
 
 \subsection{Interactions (Q3)}
-The neural networks rank like the LASSO: capture 19.4\% and 19.2\%, ROC AUC 0.661, paired ROC AUC gaps $-0.003$ [$-0.009$, 0.001] and $-0.004$ [$-0.009$, 0.001]. They fit the training wave better (in-sample ROC AUC 0.701 and 0.709 against 0.682) but lose more out of time ($-0.040$ and $-0.048$ against $-0.018$). Whatever interactions they find in 2022--2023 do not carry over. The LASSO's grouped-CV curve is flat at 0.678 from $C=0.036$ to $0.1$ and the model keeps 44 of 51 coefficients (Figure~\ref{fig:lasso_cv}): the penalty selects little, and the signal is spread over many correlated dummies.
+The neural networks rank like the LASSO: capture 19.4\% and 19.2\%, ROC AUC 0.661, paired ROC AUC gaps $-0.003$ [$-0.009$, 0.001] and $-0.004$ [$-0.009$, 0.001]. They fit the training wave better (in-sample ROC AUC 0.701 and 0.709 against 0.682) but lose more out of time ($-0.040$ and $-0.048$ against $-0.018$). Whatever interactions they find in 2022--2023 do not carry over. This contrasts with the large gains from boosted trees on household consumer data \cite{Dong2023}, and is consistent with register traits holding little non-linear signal. The LASSO's grouped-CV curve is flat at 0.678 from $C=0.036$ to $0.1$ and the model keeps 44 of 51 coefficients (Figure~\ref{fig:lasso_cv}): the penalty selects little, and the signal is spread over many correlated dummies.
 
 \subsection{Spatial structure (Q4)}
 Figure~\ref{fig:map_adoption} maps observed adoption and the mean LASSO score percentile on 801 cells of 1~km. Whether the model misses local structure is tested on the residuals. The GP shows a clear contrast between splits. In sample (training), residuals are structured: the log marginal likelihood gains 14.4 over the null with a length scale of about 0.5~km, and the neighbour correlation is 0.149 ($p = 0.001$). Out of time, the structure is gone: a gain of 0.50, a neighbour correlation of 0.009 ($p = 0.417$), and a fit at the kernel bounds, which we read as no detectable signal (Figure~\ref{fig:gp_residual_map}). The local clusters of the 2022--2023 boom did not persist, so a spatial effect estimated on that wave would have added noise. The calibrated mean probability on the test pool (9.4\%) exceeds the observed rate (7.8\%): the level of adoption fell between waves, but the ranking held.
@@ -185,21 +198,24 @@ Figure~\ref{fig:map_adoption} maps observed adoption and the mean LASSO score pe
 \end{figure}
 
 \subsection{Robustness, heating and segments}
-Scored on 2024 alone, almost fully registered, the ranking slightly improves (capture 21.0\%, ROC AUC 0.675). The verdicts against the baselines are unchanged. The only change is that the 16-unit network now falls detectably below the LASSO on ROC AUC (Tables~\ref{tab:metrics_2024} and~\ref{tab:model_gaps}). Register lag does not drive the result. Adding today's heating fields lifts the ROC AUC to 0.720 and the capture to 24.5--25.3\%. This is an upper bound contaminated by the leak above, and a dated heating history, which the public register lacks, would be needed to measure the clean gain.
+Scored on 2024 alone, almost fully registered, the ranking slightly improves (capture 21.0\%, ROC AUC 0.675). The verdicts against the baselines are unchanged. The only change is that the 16-unit network now falls detectably below the LASSO on ROC AUC (Table~\ref{tab:metrics_2024}; all paired gaps are in \texttt{figures/table\_model\_gaps.tex}). Register lag does not drive the result. Adding today's heating fields lifts the ROC AUC to 0.720 and the capture to 24.5--25.3\%. This is an upper bound contaminated by the leak above, and a dated heating history, which the public register lacks, would be needed to measure the clean gain.
 
 The silhouette selects four segments with weak separation (0.20), a partition of a continuum (Table~\ref{tab:segments}, Figure~\ref{fig:pca_segments}). Recent single-dwelling buildings with fully suitable roofs adopt most (11.1\% train, 10.0\% test). Small buildings with partly suitable roofs sit at the average (9.0\%, 7.8\%). Large older buildings in sparse areas adopt at 5.9\% and 5.8\%, and multi-dwelling buildings adopt least (2.7\%, 3.6\%). The two largest-roof segments are the least likely to adopt: the inverted U again, seen from the building side.
 
 \section{Conclusion}\label{sec:conclusion}
-Public federal data rank Fribourg's residential buildings by their chance of a first PV installation clearly better than chance, but not by much more than two register codes. (Q1) The LASSO reaches an out-of-time ROC AUC of 0.664 and finds 19.5\% of the next wave's adopters in its top 10\%, about twice the random rate. It beats roof yield and neighbours' PV share, but in the top decile only matches a smoothed lookup by building class and period. (Q2) Construction period and building type carry the ranking, and neighbours add a little. Roof yield adds nothing once the type is known, and on its own ranks below random. (Q3) Neural networks fit the training wave better but rank the test wave no better: the relation is close to additive. (Q4) Spatial clustering in the training residuals does not persist out of time.
+Public federal data rank Fribourg's residential buildings by their chance of a first PV installation clearly better than chance, but not by much more than two register codes. (Q1) The LASSO reaches an out-of-time ROC AUC of 0.664 and finds 19.5\% of the next wave's adopters in its top 10\%, about twice the random rate. It beats roof yield and neighbours' PV share, and leads a smoothed lookup by building class and period on ROC AUC in both waves; in the top decile it ties the lookup in 2024--2025 and leads it by 3 points in 2022--2023. (Q2) Construction period and building type carry the ranking, and neighbours add a little. Roof yield adds nothing once the type is known, and on its own ranks below random. (Q3) Neural networks fit the training wave better but rank the test wave no better: the relation is close to additive. (Q4) Spatial clustering in the training residuals does not persist out of time.
 
-For practitioners, a building's \emph{decision context} (how many households share it, its use and its age) predicts adoption far better than its \emph{solar potential}. Targeting by roof quality, the default of many campaigns, points at the wrong buildings. A transparent lookup by class and period captures nearly all the register can offer at the top of the list; the LASSO orders the rest better.
+For practitioners, a building's \emph{decision context} (how many households share it, its use and its age) predicts adoption far better than its \emph{solar potential}. Targeting by roof quality alone points at the wrong buildings. A transparent lookup by class and period gets most of the way; the LASSO adds a gain in overall ordering that holds in both waves, and at the top of the list in one of them.
 
-The ceiling is low because what drives adoption is not in the register: income, ownership, occupancy, renovation plans and installer activity. The heating run hints at what a renovation signal could add, and at why the public snapshot cannot add it cleanly. Further limits apply. Building attributes and neighbour sets come from today's snapshot. 12.5\% of residential buildings lack a roof record. The 2025 label is incomplete. Train and test share most buildings. Tariff effects are not identified, as 106 of 119 municipalities share one operator. Nothing here is causal. Natural next steps are a dated renovation signal (building permits) and a rolling evaluation as each year is registered, to see whether the weight of period and type is stable or a feature of the 2022--2023 boom.
+The ceiling is low because what drives adoption is not in the register: income, ownership, occupancy, renovation plans and installer activity. The heating run hints at what a renovation signal could add, and at why the public snapshot cannot add it cleanly. Further limits apply. Building attributes and neighbour sets come from today's snapshot. 12.5\% of residential buildings lack a roof record. The 2025 label is incomplete, and installations missing from the plant register or without a building identifier (0.9\% of plants) count as non-adoption, which adds label noise. Train and test share most buildings, and the new-build rule uses a fixed year. Tariff effects are not identified, as 106 of 119 municipalities share one operator. Nothing here is causal. Natural next steps are a dated renovation signal (building permits) and a rolling evaluation as each year is registered, to see whether the weight of period and type, stable across the two waves tested here, holds beyond them.
 
 \begin{thebibliography}{99}
+\bibitem{Baranzini2017} A.~Baranzini, S.~Carattini, and M.~P\'eclat, \emph{What drives social contagion in the adoption of solar photovoltaic technology}, Working Paper 270, Grantham Research Institute on Climate Change and the Environment, London School of Economics, 2017.
+\bibitem{BartonHenry2021} K.~Barton-Henry, L.~Wenz, and A.~Levermann, \emph{Decay radius of climate decision for solar panels in the city of Fresno, USA}, Scientific Reports, 11 (2021), 8571.
 \bibitem{Bass1969} F.~M. Bass, \emph{A new product growth for model consumer durables}, Management Science, 15 (1969), pp.~215--227.
 \bibitem{BollingerGillingham2012} B.~Bollinger and K.~Gillingham, \emph{Peer effects in the diffusion of solar photovoltaic panels}, Marketing Science, 31 (2012), pp.~900--912.
 \bibitem{Cameron2008} A.~C. Cameron, J.~B. Gelbach, and D.~L. Miller, \emph{Bootstrap-based improvements for inference with clustered errors}, Review of Economics and Statistics, 90 (2008), pp.~414--427.
+\bibitem{Dong2023} C.~Dong, G.~Nemet, X.~Gao, G.~Barbose, B.~Sigrin, and E.~O'Shaughnessy, \emph{Machine learning reduces soft costs for residential solar photovoltaics}, Scientific Reports, 13 (2023), 7213.
 \bibitem{EfronTibshirani1993} B.~Efron and R.~J. Tibshirani, \emph{An Introduction to the Bootstrap}, Chapman \& Hall, New York, 1993.
 \bibitem{ElCom} Federal Electricity Commission (ElCom), \emph{Electricity tariff per provider and municipality in Switzerland}, LINDAS cube \texttt{electricityprice}, \url{https://energy.ld.admin.ch/elcom/electricityprice}, accessed 13 November 2026.
 \bibitem{Fawcett2006} T.~Fawcett, \emph{An introduction to ROC analysis}, Pattern Recognition Letters, 27 (2006), pp.~861--874.
@@ -208,6 +224,7 @@ The ceiling is low because what drives adoption is not in the register: income, 
 \bibitem{Hastie2009} T.~Hastie, R.~Tibshirani, and J.~Friedman, \emph{The Elements of Statistical Learning}, 2nd ed., Springer, New York, 2009.
 \bibitem{Kwan2012} C.~L. Kwan, \emph{Influence of local environmental, social, economic and political variables on the spatial distribution of residential solar PV arrays across the United States}, Energy Policy, 47 (2012), pp.~332--344.
 \bibitem{Manski1993} C.~F. Manski, \emph{Identification of endogenous social effects: the reflection problem}, Review of Economic Studies, 60 (1993), pp.~531--542.
+\bibitem{MartinezAlcaraz2025} P.~Martinez-Alcaraz, G.~Serra-Coch, M.~Hecher, and C.~R. Binder, \emph{Photovoltaic panels diffusion in Switzerland: understanding adopters profiles using clustering methods}, Environmental Innovation and Societal Transitions, 56 (2025), 100995.
 \bibitem{Pedregosa2011} F.~Pedregosa et al., \emph{Scikit-learn: machine learning in Python}, Journal of Machine Learning Research, 12 (2011), pp.~2825--2830.
 \bibitem{Platt1999} J.~C. Platt, \emph{Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods}, in Advances in Large Margin Classifiers, A.~Smola, P.~Bartlett, B.~Sch\"olkopf, and D.~Schuurmans, eds., MIT Press, Cambridge, MA, 2000.
 \bibitem{RasmussenWilliams2006} C.~E. Rasmussen and C.~K.~I. Williams, \emph{Gaussian Processes for Machine Learning}, MIT Press, Cambridge, MA, 2006.
@@ -217,6 +234,7 @@ The ceiling is low because what drives adoption is not in the register: income, 
 \bibitem{SFOEplants} Swiss Federal Office of Energy (SFOE), \emph{Electricity production plants}, file of 12 November 2026, \url{https://data.geo.admin.ch/ch.bfe.elektrizitaetsproduktionsanlagen/}, accessed 13 November 2026.
 \bibitem{SFOEroofs} Swiss Federal Office of Energy (SFOE), \emph{Suitability of roofs for the use of solar energy (Sonnendach)}, release of 19 April 2023, \url{https://data.geo.admin.ch/ch.bfe.solarenergie-eignung-daecher/}, accessed 13 November 2026.
 \bibitem{Tibshirani1996} R.~Tibshirani, \emph{Regression shrinkage and selection via the lasso}, Journal of the Royal Statistical Society, Series B, 58 (1996), pp.~267--288.
+\bibitem{Walch2020} A.~Walch, R.~Castello, N.~Mohajeri, and J.-L. Scartezzini, \emph{Big data mining for the estimation of hourly rooftop photovoltaic potential and its uncertainty}, Applied Energy, 262 (2020), 114404.
 \bibitem{Yu2018} J.~Yu, Z.~Wang, A.~Majumdar, and R.~Rajagopal, \emph{DeepSolar: a machine learning framework to efficiently construct a solar deployment database in the United States}, Joule, 2 (2018), pp.~2605--2617.
 \end{thebibliography}
 
@@ -226,7 +244,7 @@ The ceiling is low because what drives adoption is not in the register: income, 
 
 \paragraph{Other code and data} No code was copied from forums, blogs or other repositories, and none from other students of this course. Libraries used: pandas, PyArrow, NumPy, SciPy, scikit-learn, Matplotlib, Jupyter, pytest and ruff. The four data sources are Swiss federal open data, used under their terms (attribution required). Versions, checksums and licence wording are recorded in \texttt{docs/data\_sources.md} and \texttt{data/processed/sources.json}.
 
-\paragraph{Reproduction} Every figure and table in this paper is written by \texttt{code/05\_figures.ipynb} into \texttt{figures/}. The README gives the install steps, the run order and the runtime.
+\paragraph{Reproduction} Every figure and table in this paper is written into \texttt{figures/} by the last pipeline stage, the notebook \texttt{code/05\_figures.ipynb}. The README gives the install steps, the run order and the runtime.
 
 \clearpage
 \section{Supplementary tables and figures}
@@ -242,12 +260,6 @@ The ceiling is low because what drives adoption is not in the register: income, 
 \fitwidth{\input{../figures/table_adoption_by_type.tex}}
 \end{table}
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.55\linewidth]{../figures/adoption_by_neighbour_share.pdf}
-\caption{Adoption rate within two years by quintile of the share of buildings within 250~m that already had PV at the cut-off (quintiles of each pool).}\label{fig:adoption_by_neighbour_share}
-\end{figure}
-
 \begin{table}[htbp]
 \centering
 \caption{Adoption by the date of the heating record in today's register. Buildings whose heating record was updated after the cut-off adopt about twice as often: the snapshot leaks the outcome, so heating stays out of the main model.}\label{tab:heating_leak}
@@ -262,32 +274,25 @@ The ceiling is low because what drives adoption is not in the register: income, 
 \fitwidth{\input{../figures/table_metrics_2024_rank.tex}}
 \end{table}
 
-% Wide rows: scaled to the text width.
 \begin{table}[htbp]
-\centering
-\caption{Second backtest: rankings fitted on the 2019 pool (label 2020--2021) and scored on the 2021 pool (label 2022--2023), same pool rules and features, 95\% paired municipality-bootstrap intervals. Gaps: first minus second, or row minus full LASSO.}\label{tab:backtest}
-\fitwidth{\input{../figures/table_backtest.tex}}
-\end{table}
-
-\begin{table}[htbp]
-\centering
-\footnotesize
-\caption{All paired gaps between rankings on the test pool, for the 2024--2025 label and the 2024-only label (first minus second, 95\% paired bootstrap intervals).}\label{tab:model_gaps}
-\fitwidth{\input{../figures/table_model_gaps.tex}}
-\end{table}
-
-% 44 rows: [p] puts it on its own page; scriptsize keeps it on one page.
-\begin{table}[p]
 \centering
 \scriptsize
-\caption{All 44 non-zero coefficients of the LASSO on standardised features, ordered by absolute size. One-hot levels are all kept, so correlated dummies share their signal: individual coefficients should not be read in isolation (see Table~\ref{tab:ablation}).}\label{tab:lasso_coef_full}
-\fitwidth{\input{../figures/table_lasso_coef_full.tex}}
+\caption{The 25 largest of the 44 non-zero LASSO coefficients on standardised features, by absolute size (all 44 are in \texttt{figures/table\_lasso\_coef\_full.tex}). One-hot levels are all kept, so correlated dummies share their signal: individual coefficients should not be read in isolation (see Table~\ref{tab:ablation}).}\label{tab:lasso_coef}
+\fitwidth{\input{../figures/table_lasso_coef.tex}}
 \end{table}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.55\linewidth]{../figures/lasso_cv.pdf}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\includegraphics[width=\linewidth]{../figures/adoption_by_neighbour_share.pdf}
+\caption{Adoption rate within two years by quintile of the share of buildings within 250~m that already had PV at the cut-off (quintiles of each pool).}\label{fig:adoption_by_neighbour_share}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\includegraphics[width=\linewidth]{../figures/lasso_cv.pdf}
 \caption{Five-fold cross-validated ROC AUC of the LASSO, folds grouped by municipality, against the inverse penalty $C$ (training split). The curve is flat above $C \approx 0.036$; the chosen $C = 0.1$ lies on the plateau.}\label{fig:lasso_cv}
+\end{minipage}
 \end{figure}
 
 \begin{figure}[htbp]
