@@ -33,7 +33,8 @@ Rules for every task (not repeated below):
 | T17 | Generated results report (`figures/report.md`) | done | T13 | sonnet, medium | none | yes |
 | T21 | Paper text: all sections, captions, references, declaration | done | T20 | opus, high | 20 Dec | no |
 | T22 | Quick fixes: segments table column, reference check | done | T21 | sonnet, medium | 20 Dec | no |
-| T23 | Second out-of-time backtest (fit 2020-21, test 2022-23) | todo | T22 | opus, high | 27 Dec | no |
+| T23 | Second out-of-time backtest (fit 2020-21, test 2022-23) | done | T22 | opus, high | 27 Dec | no |
+| T24 | Code structure: report writer to `code/report.py`, model helpers tested, one `thousands`, ruff target 3.11 | todo | T23 | sonnet, medium | 27 Dec | no |
 | T16 | Final freeze: executed notebooks, number check | todo | T15, T21 reviewed by the author | haiku, low | 27 Dec | no |
 | T18 | Submission cleanup: documentation, code comments, notebooks, tests | done | none | sonnet, medium | 20 Dec | no |
 | T19 | Register lookup baseline and feature-group refits | done | T13 | sonnet, medium | none | no |

@@ -2,6 +2,11 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-18 (T23: second out-of-time backtest)
+- Done: `helpers.cutoff_table` (the stage 03 loop body, now shared) builds the pool at 2019-12-31 (label 2020-21, `backtest_table.parquet`); 04 fits the baselines, the LASSO (same grid, grouped CV on the 2019 pool only, C = 0.00774, 30 of 51 non-zero) and the seven feature-group refits on it and scores the 2021 pool (`backtest_scores.parquet`, `backtest_cv.csv`); 05 writes `backtest_metrics.csv`, `backtest_gaps.csv`, `table_backtest.tex` (same cluster bootstrap). Every pre-existing output byte-identical. pytest 127 passed, ruff clean, reviewer PASS; metrics recounted from the saved scores.
+- Found: fit pool 59,000 (base rate 4.1%), scored pool 56,572 (8.6%). LASSO capture at 10% 0.197, ROC AUC 0.677; register lookup 0.167 / 0.657; roof yield 0.062 / 0.470 (below random again). LASSO minus lookup: capture +0.030 [0.014, 0.044], ROC AUC +0.021 [0.015, 0.026], so the capture tie of the main test does not replicate; period is again the group that matters most (ROC AUC -0.032). The backtest adds about 3.3 min to stage 04.
+- Open: paper text (backtest wording, literature, descriptive table, shorter supplement); T24 code structure; simulated Nuvolos run under way.
+
 ## 2026-12-18 (T22: quick fixes)
 - Done: empty Description column removed from `table_segments.tex` (05, cell 12; segments named in the caption); 21 references checked online, two corrected (Platt: book year 2000, unverified page range dropped; Rode and Weber: claim limited to "highly localised"). Stage 05 re-run: `metrics.csv`, `report.md`, `ablation.csv` byte-identical; figure PDFs differed in bytes only and were restored.
 - Found: nothing else to fix without changing numbers.

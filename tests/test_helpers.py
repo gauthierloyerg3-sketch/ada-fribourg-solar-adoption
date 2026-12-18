@@ -23,6 +23,7 @@ from helpers import (
     build_report,
     capture_at_k,
     cluster_bootstrap_indices,
+    cutoff_table,
     feature_groups,
     feature_label,
     first_pv_date,
@@ -249,6 +250,79 @@ def test_neighbour_pv_dated_at_cutoff_counts_and_after_does_not():
     # building 1 sees building 2 (dated T, counted) and building 3 (T + 1 day, not counted)
     assert count[0] == 2
     assert share[0] == 0.5
+
+
+def make_cutoff_inputs():
+    # Fixture: four buildings; 2 has PV exactly at T, 4 and 1 adopt after T (4 on the first day),
+    # 3 adopts only after the label window. Municipality 2 has no tariff row.
+    buildings = pd.DataFrame(
+        {
+            "egid": [1, 2, 3, 4],
+            "ggdenr": [1, 1, 2, 1],
+            "gkode": [0.0, 10.0, 5000.0, 0.0],
+            "gkodn": [0.0, 0.0, 5000.0, 10.0],
+            "gbauj": [1980.0, 1990.0, 1970.0, 1985.0],
+            **{
+                c: 1.0
+                for c in helpers.TABLE_FEATURES
+                if c not in ("suitable_area_m2", "gbaup", "gkat", "gklas")
+            },
+            "suitable_area_m2": 50.0,
+            "gbaup": 8015.0,
+            "gkat": 1020.0,
+            "gklas": 1110.0,
+        }
+    )
+    pv = pd.DataFrame(
+        {
+            "egid": [2, 4, 1, 3],
+            "start_date": pd.to_datetime(["2019-12-31", "2020-01-01", "2020-06-01", "2022-03-01"]),
+        }
+    )
+    tariffs = pd.DataFrame(
+        {"bfs_nr": [1, 1, 2], "year": [2020, 2021, 2021], "total": [20.0, 22.0, 24.0]}
+    )
+    return buildings, first_pv_date(pv), tariffs
+
+
+def test_cutoff_table_pool_label_and_columns():
+    buildings, first, tariffs = make_cutoff_inputs()
+    table = cutoff_table(buildings, first, tariffs, "2019-12-31", "bt_train")
+    # Pool: building 2 (PV dated T) is out; the others are at risk
+    assert table["egid"].tolist() == [1, 3, 4]
+    # Label window (T, T + 2 years]: 1 and 4 adopt inside it, 3 only after it
+    assert table["y"].tolist() == [1, 0, 1]
+    assert (table["cutoff"] == "2019-12-31").all() and (table["split"] == "bt_train").all()
+    assert table["y_2024"].isna().all()  # the one-year label exists for the test split only
+    assert table.columns.tolist()[:5] == ["egid", "cutoff", "split", "y", "y_2024"]
+    assert not table.duplicated("egid").any()
+
+
+def test_cutoff_table_neighbour_share_ignores_pv_after_the_cutoff():
+    """Leakage guard: building 1 sees 2 (PV dated T) and 4 (PV one day after T, not counted)."""
+    buildings, first, tariffs = make_cutoff_inputs()
+    table = cutoff_table(buildings, first, tariffs, "2019-12-31", "bt_train").set_index("egid")
+    assert table.loc[1, "nbr_n_100"] == 2
+    assert table.loc[1, "nbr_pv_share_100"] == 0.5
+    assert table.loc[4, "nbr_pv_share_100"] == 0.5  # building 4 sees 1 (not counted) and 2
+    assert table.loc[3, "nbr_n_250"] == 0 and table.loc[3, "nbr_pv_share_250"] == 0.0
+
+
+def test_cutoff_table_tariff_of_next_year_and_canton_median_fill():
+    buildings, first, tariffs = make_cutoff_inputs()
+    table = cutoff_table(buildings, first, tariffs, "2019-12-31", "bt_train").set_index("egid")
+    assert table.loc[1, "tariff_total"] == 20.0 and table.loc[1, "tariff_filled"] == 0
+    # Municipality 2 has no 2020 row: canton median of 2020 (one row, 20.0), deviation 0
+    assert table.loc[3, "tariff_total"] == 20.0 and table.loc[3, "tariff_filled"] == 1
+    assert table["tariff_dev"].tolist() == [0.0, 0.0, 0.0]
+
+
+def test_cutoff_table_one_year_label_only_for_the_test_split():
+    buildings, first, tariffs = make_cutoff_inputs()
+    table = cutoff_table(buildings, first, tariffs, "2019-12-31", "test")
+    # First year (2020): 4 (2020-01-01) and 1 (2020-06-01) adopt, 3 does not
+    assert table["y_2024"].tolist() == [1, 0, 1]
+    assert str(table["y_2024"].dtype) == "Int64"
 
 
 def make_model_table(n=1200, seed=0):

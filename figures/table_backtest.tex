@@ -1,0 +1,21 @@
+\begin{tabular}{p{3.4cm}rr}
+\toprule
+Ranking & Capture at 10\% & ROC AUC \\
+\midrule
+Random & 0.100 & 0.500 \\
+Roof yield & 0.062 [0.054, 0.067] & 0.470 [0.458, 0.482] \\
+Neighbour PV share & 0.143 [0.131, 0.154] & 0.591 [0.572, 0.608] \\
+Register lookup & 0.167 [0.156, 0.183] & 0.657 [0.643, 0.669] \\
+LASSO & 0.197 [0.180, 0.210] & 0.677 [0.663, 0.691] \\
+\midrule
+\multicolumn{3}{l}{\textit{Gap, first minus second}} \\
+LASSO minus Register lookup & 0.030 [0.014, 0.044] & 0.021 [0.015, 0.026] \\
+\midrule
+\multicolumn{3}{l}{\textit{Gap to full LASSO (row minus full LASSO)}} \\
+Minus period & -0.027 [-0.037, -0.015] & -0.032 [-0.038, -0.026] \\
+Minus type & -0.003 [-0.012, 0.006] & -0.024 [-0.029, -0.019] \\
+Minus roof & -0.000 [-0.005, 0.009] & -0.002 [-0.004, -0.000] \\
+Minus neighbours & -0.006 [-0.013, 0.003] & -0.004 [-0.006, -0.002] \\
+Register only & -0.009 [-0.020, 0.001] & -0.007 [-0.010, -0.005] \\
+\bottomrule
+\end{tabular}

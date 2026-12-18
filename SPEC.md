@@ -23,6 +23,7 @@ Rank Fribourg residential buildings by their probability of a first photovoltaic
 3. Three baselines: rank by roof electricity yield; rank by neighbour PV share; rank by the train adoption rate of the building class x construction period cell (register lookup, smoothed, fixed pseudo-count 50).
 4. L1-penalised logistic regression (class weights; penalty chosen by cross-validation grouped by municipality).
 4a. Feature-group refits of the LASSO (descriptive): the same C refitted on subsets of five feature groups (type, period, roof, neighbours, tariff), with paired bootstrap gaps against the full LASSO.
+4b. Second out-of-time backtest (fit 2020-21, score 2022-23): baselines, LASSO and feature-group refits.
 5. Small neural network (scikit-learn MLP): do interactions add anything?
 6. Gaussian process on LASSO residuals averaged per grid cell: leftover spatial structure?
 7. PCA + k-means: building segments, descriptive only.
@@ -59,9 +60,11 @@ Raw downloads go to `data/raw/` (git-ignored). Everything below is committed in 
 | `buildings_clean.parquet` | population building, with roof aggregates | `egid` | 02 |
 | `heating_clean.parquet` | population building: heating codes and record date (sensitivity run only) | `egid` | 02 |
 | `model_table.parquet` | pool building x cut-off: features, `y`, `y_2024` | `egid`, `cutoff` | 03 |
+| `backtest_table.parquet` | pool building at cut-off 2019-12-31: features, `y` (label 2020-21), same columns as `model_table` | `egid` | 03 |
 | `heating_features.parquet` | pool building x cut-off: `heat_source`, `heat_updated_after`, `heat_date_missing` (sensitivity run only) | `egid`, `cutoff` | 03 |
 | `predictions.parquet` | pool building x model: score | `egid`, `cutoff`, `model` | 04 |
 | `ablation_scores.parquet` | test pool building x LASSO refit on feature groups: score, number of features and non-zero coefficients | `egid`, `variant` | 04 |
+| `backtest_scores.parquet` | 2021 pool building x ranking fitted on the 2019 pool (baselines, LASSO, feature-group refits): score | `egid`, `model` | 04 |
 | `gp_cells.parquet` | split x grid cell with at least 10 pool buildings: calibrated residual mean, GP posterior | `split`, `cell_x`, `cell_y` | 04 |
 | `segments.parquet` | pool building x cut-off: segment (PCA + k-means, descriptive), first two principal components | `egid`, `cutoff` | 04 |
 

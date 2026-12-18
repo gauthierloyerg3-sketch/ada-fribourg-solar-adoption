@@ -360,3 +360,40 @@ def test_main_gap_table_is_four_pairs_of_the_full_table():
     full_rows = [line.removeprefix(prefix) for line in full if line.startswith(prefix)]
     for row in rows:
         assert row in full_rows
+
+
+def test_backtest_table_has_no_pv_up_to_its_cutoff_and_the_right_labels():
+    """Leakage guard of the second backtest: pool at T = 2019-12-31, label window 2020-2021."""
+    table = load("backtest_table.parquet")
+    first = helpers.first_pv_date(load("pv_fr.parquet"))
+    assert not table.duplicated("egid").any()
+    assert set(table["cutoff"]) == {helpers.BACKTEST_CUTOFF} and set(table["split"]) == {"bt_train"}
+    assert set(table["y"].unique()) <= {0, 1} and table["y_2024"].isna().all()
+    assert not (helpers.lookup_first_pv(table["egid"], first) <= pd.Timestamp("2019-12-31")).any()
+    positives = table[table["y"] == 1]
+    dates = helpers.lookup_first_pv(positives["egid"], first)
+    assert ((dates > pd.Timestamp("2019-12-31")) & (dates <= pd.Timestamp("2021-12-31"))).all()
+    # Every adopter of the window is in the table or was excluded by the pool rules, never both
+    in_window = (first > pd.Timestamp("2019-12-31")) & (first <= pd.Timestamp("2021-12-31"))
+    assert len(positives) <= int(in_window.sum())
+
+
+def test_backtest_table_has_the_columns_of_the_model_table_and_no_heating():
+    table = load("backtest_table.parquet")
+    assert table.columns.tolist() == load("model_table.parquet").columns.tolist()
+    assert not set(HEATING_COLUMNS) & set(table.columns)
+    assert not any(c.startswith(helpers.HEATING_PREFIXES) for c in table.columns)
+
+
+def test_backtest_scores_cover_the_2021_pool_once_per_model():
+    scores = load("backtest_scores.parquet")
+    table = load("model_table.parquet")
+    pool = table.loc[table["split"] == "train", "egid"]
+    models = {"roof_yield", "nbr_share", "register_lookup", "lasso", *helpers.ABLATION_VARIANTS}
+    assert set(scores["model"]) == models
+    assert not scores.duplicated(["model", "egid"]).any()
+    assert len(scores) == len(models) * len(pool)
+    for _, part in scores.groupby("model"):
+        assert set(part["egid"]) == set(pool)
+    assert scores["score"].notna().all()
+    assert scores.equals(scores.sort_values(["model", "egid"]).reset_index(drop=True))

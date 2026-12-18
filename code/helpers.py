@@ -5,7 +5,8 @@ except the path constants below. Sections, in file order:
 
 - Metric: `capture_at_k` (share of adopters in the top k of a ranking; stages 04, 05).
 - Pool and label (stage 03): `first_pv_date`, `lookup_first_pv`, `pool_status`,
-  `build_pool`, `make_label`, `has_pv_by`. All share one rule: a PV start date
+  `build_pool`, `make_label`, `has_pv_by`, and `cutoff_table` (the model-table rows of one
+  cut-off). All share one rule: a PV start date
   <= cut-off T means "already has PV"; a later one is the outcome.
 - Neighbour feature (stage 03): `neighbour_pv_share`.
 - Feature matrix (stage 04): `fit_features` learns encodings and standardisation
@@ -44,6 +45,8 @@ FIGURES = ROOT / "figures"
 # test labels 2024-2025
 CUTOFFS = {"train": "2021-12-31", "test": "2023-12-31"}
 HORIZON_YEARS = 2
+# Cut-off of the second backtest (stage 03, split "bt_train"): labels cover 2020-2021
+BACKTEST_CUTOFF = "2019-12-31"
 
 # Pool rules (see `pool_status`): minimum suitable roof area in m2, minimum roof class
 # counted as suitable (roof file classes, 3 and above), and the two new-build tests
@@ -195,6 +198,77 @@ def neighbour_pv_share(xy, has_pv, radius):
     n_pv = np.asarray(n_pv, dtype=np.int64) - has_pv
     share = np.divide(n_pv, count, out=np.zeros(len(xy)), where=count > 0)
     return count, share
+
+
+# Columns of `model_table` taken from the population table (`cutoff_table`)
+TABLE_FEATURES = [
+    "yield_kwh",
+    "suitable_area_m2",
+    "roof_area_m2",
+    "best_class",
+    "n_surfaces",
+    "gkat",
+    "gklas",
+    "gbaup",
+    "garea",
+    "gastw",
+    "ganzwhg",
+]
+NEIGHBOUR_RADII = (100, 250)
+
+
+def cutoff_table(buildings, first_pv, tariffs, cutoff, split):
+    """Model-table rows of one cut-off: pool, label, neighbour and tariff features.
+
+    `buildings` is the population table (`buildings_clean`), `first_pv` the output of
+    `first_pv_date`, `tariffs` the municipality x year table with columns `bfs_nr`, `year`,
+    `total`. The rows are the pool of `build_pool` at `cutoff`. Columns, in order: `egid`,
+    `cutoff`, `split`, `y` (first PV in (T, T + 2 years]), `y_2024` (Int64, all missing unless
+    `split == "test"`, then first PV in the first year only), the register and roof features
+    (`TABLE_FEATURES`), `nbr_n_R` and `nbr_pv_share_R` for R = 100 and 250 m (PV dated <= T,
+    counted over all population buildings, not only the pool), `ggdenr`, `gkode`, `gkodn`,
+    and the tariff of year T + 1 (`tariff_total`, `tariff_filled`, `tariff_dev`; a municipality
+    without a tariff row gets the canton median of that year, the median over the municipality
+    rows). Row order follows `buildings`; the caller sorts.
+    """
+    start = pd.Timestamp(cutoff)
+    end = start + pd.DateOffset(years=HORIZON_YEARS)
+    pool = build_pool(buildings, first_pv, cutoff)
+    part = pool[["egid", "ggdenr", "gkode", "gkodn"] + TABLE_FEATURES].copy()
+    part.insert(1, "cutoff", cutoff)
+    part.insert(2, "split", split)
+    part.insert(3, "y", make_label(pool["egid"], first_pv, start, end))
+    # Robustness label: first PV in the first year only (test split only)
+    part["y_2024"] = pd.array([pd.NA] * len(part), dtype="Int64")
+    if split == "test":
+        end_one_year = start + pd.DateOffset(years=1)
+        part["y_2024"] = make_label(pool["egid"], first_pv, start, end_one_year).astype("Int64")
+    # Neighbour PV share: PV dated <= T, measured on all population buildings (not only the pool)
+    has_pv = has_pv_by(buildings["egid"], first_pv, cutoff)
+    xy = buildings[["gkode", "gkodn"]].to_numpy()
+    nbr = pd.DataFrame({"egid": buildings["egid"]})
+    for radius in NEIGHBOUR_RADII:
+        nbr[f"nbr_n_{radius}"], nbr[f"nbr_pv_share_{radius}"] = neighbour_pv_share(
+            xy, has_pv, radius
+        )
+    part = part.merge(nbr, on="egid", how="left", validate="one_to_one")
+    # Tariff known at T: the price of year T + 1; missing municipalities get the canton median
+    canton_median = tariffs.groupby("year")["total"].median()
+    tariff_year = start.year + 1
+    price = tariffs[tariffs["year"] == tariff_year].set_index("bfs_nr")["total"]
+    part["tariff_total"] = part["ggdenr"].map(price)
+    part["tariff_filled"] = part["tariff_total"].isna().astype(int)
+    part["tariff_total"] = part["tariff_total"].fillna(canton_median[tariff_year])
+    part["tariff_dev"] = (part["tariff_total"] - canton_median[tariff_year]).round(3)
+    neighbour_columns = ["nbr_n_100", "nbr_pv_share_100", "nbr_n_250", "nbr_pv_share_250"]
+    order = (
+        ["egid", "cutoff", "split", "y", "y_2024"]
+        + TABLE_FEATURES
+        + neighbour_columns
+        + ["ggdenr", "gkode", "gkodn"]
+        + ["tariff_total", "tariff_filled", "tariff_dev"]
+    )
+    return part[order]
 
 
 # Columns of `model_table` that are not model inputs: ids, the municipality (`ggdenr`, used
