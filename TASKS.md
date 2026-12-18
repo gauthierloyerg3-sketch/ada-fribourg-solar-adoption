@@ -32,6 +32,8 @@ Rules for every task (not repeated below):
 | T15 | Reproducibility: pin, Python version, README | done | T14, author checks Nuvolos | sonnet, medium | week of 14 Dec | no |
 | T17 | Generated results report (`figures/report.md`) | done | T13 | sonnet, medium | none | yes |
 | T21 | Paper text: all sections, captions, references, declaration | done | T20 | opus, high | 20 Dec | no |
+| T22 | Quick fixes: segments table column, reference check | done | T21 | sonnet, medium | 20 Dec | no |
+| T23 | Second out-of-time backtest (fit 2020-21, test 2022-23) | todo | T22 | opus, high | 27 Dec | no |
 | T16 | Final freeze: executed notebooks, number check | todo | T15, T21 reviewed by the author | haiku, low | 27 Dec | no |
 | T18 | Submission cleanup: documentation, code comments, notebooks, tests | done | none | sonnet, medium | 20 Dec | no |
 | T19 | Register lookup baseline and feature-group refits | done | T13 | sonnet, medium | none | no |

@@ -2,6 +2,11 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-18 (T22: quick fixes)
+- Done: empty Description column removed from `table_segments.tex` (05, cell 12; segments named in the caption); 21 references checked online, two corrected (Platt: book year 2000, unverified page range dropped; Rode and Weber: claim limited to "highly localised"). Stage 05 re-run: `metrics.csv`, `report.md`, `ablation.csv` byte-identical; figure PDFs differed in bytes only and were restored.
+- Found: nothing else to fix without changing numbers.
+- Open: T23 second out-of-time backtest (approved); T16 freeze after the author's review.
+
 ## 2026-12-18 (T21: paper text)
 - Done: full text of `paper/main.tex` (abstract, seven sections, references, declaration of tools), real captions for all floats; figures at their designed size (one-column 0.55, maps 0.8 of the text width), main-text floats `[!tbp]`; `ENFORCE_NO_PROSE = False`; README, SPEC, CLAUDE.md, paper README and test docstrings reworded to match; deadline moved to 2026-12-27.
 - Found: article-class build is 19 pages: main text pages 1 to 11, references 11 to 12, appendix from page 12. Every number in the text was checked against `figures/` (metrics, gaps, ablation, GP summary, segments, tables) or recomputed from `model_table.parquet` (yield deciles, neighbour quintiles, mean neighbour share, tariff fill share). The segment table's description column is empty (written by 05); the caption names the segments instead.
