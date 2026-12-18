@@ -42,6 +42,7 @@ from helpers import (
     register_lookup_scores,
     spatial_verdict,
 )
+from sklearn.metrics import roc_auc_score
 
 
 def test_capture_perfect_ranking_at_base_rate():
@@ -929,3 +930,72 @@ def test_report_spatial_verdict_and_roof_yield_below_random():
 def test_report_is_deterministic():
     """The report depends only on its inputs and seed, so a re-run reproduces it byte for byte."""
     assert _report() == _report()
+
+
+def _synthetic_lasso_data(n=300, p=6, n_groups=10):
+    rng = np.random.default_rng(1)
+    x = rng.normal(size=(n, p))
+    y = (x[:, 0] + 0.5 * rng.normal(size=n) > 0.8).astype(int)
+    groups = rng.integers(0, n_groups, size=n)
+    return x, y, groups
+
+
+def test_lasso_cv_same_for_one_and_two_workers():
+    """The parallel CV table does not depend on the number of workers and matches a serial loop."""
+    x, y, groups = _synthetic_lasso_data()
+    folds = grouped_cv(groups, n_splits=5)
+    c_grid = np.logspace(-2, 0, 4)
+    one = helpers.lasso_cv(x, y, folds, c_grid, n_jobs=1)
+    two = helpers.lasso_cv(x, y, folds, c_grid, n_jobs=2)
+    pd.testing.assert_frame_equal(one, two, check_exact=True)
+    assert list(one.columns) == ["C", "mean_auc", "se_auc", "mean_nonzero"]
+    assert np.array_equal(one["C"].to_numpy(), c_grid)
+    rows = []
+    for c in c_grid:  # the serial loop of the notebook before parallelisation
+        aucs, nonzero = [], []
+        for fit, val in folds:
+            m = helpers.fit_lasso(x[fit], y[fit], c)
+            aucs.append(roc_auc_score(y[val], m.decision_function(x[val])))
+            nonzero.append(int((m.coef_ != 0).sum()))
+        rows.append(
+            {
+                "C": c,
+                "mean_auc": np.mean(aucs),
+                "se_auc": np.std(aucs, ddof=1) / np.sqrt(len(aucs)),
+                "mean_nonzero": np.mean(nonzero),
+            }
+        )
+    pd.testing.assert_frame_equal(one, pd.DataFrame(rows), check_exact=True)
+
+
+def test_fit_lasso_many_keeps_input_order():
+    x, y, _ = _synthetic_lasso_data()
+    specs = [(x, y, 0.5), (x[:, :3], y, 0.05), (x, y, 0.01)]
+    models = helpers.fit_lasso_many(specs, n_jobs=2)
+    assert len(models) == len(specs)
+    for model, (xi, yi, c) in zip(models, specs, strict=True):
+        serial = helpers.fit_lasso(xi, yi, c)
+        assert model.C == c
+        assert np.array_equal(model.coef_, serial.coef_)
+        assert np.array_equal(model.intercept_, serial.intercept_)
+
+
+def _two_metrics(y, score):
+    return {"capture_10": capture_at_k(y, score, 0.10), "roc_auc": roc_auc_score(y, score)}
+
+
+def test_bootstrap_metrics_equals_serial_loop():
+    rng = np.random.default_rng(2)
+    n = 400
+    groups = rng.integers(0, 25, size=n)
+    y = (rng.random(n) < 0.15).astype(int)
+    score = y * 0.5 + rng.random(n)
+    reps = cluster_bootstrap_indices(groups, 23, seed=0)
+    names = ["capture_10", "roc_auc"]
+    values = [_two_metrics(y[idx], score[idx]) for idx in reps]
+    serial = {m: np.array([v[m] for v in values]) for m in names}
+    for n_jobs in (1, 2):
+        got = helpers.bootstrap_metrics(y, score, reps, _two_metrics, names, n_jobs=n_jobs)
+        assert list(got) == names
+        for m in names:
+            assert np.array_equal(got[m], serial[m])

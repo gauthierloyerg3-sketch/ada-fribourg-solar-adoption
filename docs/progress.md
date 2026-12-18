@@ -2,6 +2,11 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-18 (T25: runtime)
+- Done: `helpers.fit_lasso`, `lasso_cv` (one joblib task per C x fold), `fit_lasso_many`, `bootstrap_metrics` (replicates drawn once in the parent, reassembled in order), `N_JOBS = -1`; used for every LASSO CV, refit and heating fit in 04 and the three bootstrap loops in 05; joblib pinned. 41 non-PDF outputs byte-identical; pytest 130 passed; reviewer PASS.
+- Found: 4 cores: 04 from 486 s to 266 s, 05 from 185 s to 64 s. Before T25, a fresh-clone run on 2 cores (Python 3.11, no network) took 12 min 55 s and reproduced every checked output.
+- Open: timed fresh-clone runs at 1 and 2 cores after T25; heating-renewal sensitivity run awaits the author's decision.
+
 ## 2026-12-18 (paper pass 1: backtest, literature, disclosures, shorter supplement)
 - Done: backtest in abstract, introduction, method, results (Table tab:backtest moved to the main text) and conclusion; five literature additions found by web search (Walch 2020, Baranzini et al. 2017, Barton-Henry et al. 2021, Dong et al. 2023, Martinez-Alcaraz et al. 2025), to be checked by the author; unsourced claims removed or sourced; lookup prototype and MLP stopping-rule change disclosed; label noise and fixed new-build year added to the limits; supplement shortened (full gap table and 44-row coefficient table left in figures/, two figures side by side).
 - Found: SIAM layout (2017 class, scratch build) 16 pages: main text to page 10, references page 11, supplement 4 pages; no overfull lines.

@@ -30,9 +30,12 @@ Drafted with an AI assistant, see docs/ai_log.md.
 import math
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupKFold
 
 # Folders, resolved from this file so that the code works from any working directory
@@ -40,6 +43,8 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
 PROCESSED = ROOT / "data" / "processed"
 FIGURES = ROOT / "figures"
+
+N_JOBS = -1  # worker processes of the parallel helpers below: all available cores
 
 # Cut-off T of each split and label horizon (see SPEC.md): train labels cover 2022-2023,
 # test labels 2024-2025
@@ -604,6 +609,80 @@ def cluster_bootstrap_indices(groups, n_boot, seed):
         times_drawn = np.bincount(drawn, minlength=n_groups)
         replicates.append(np.repeat(np.arange(len(codes)), times_drawn[codes]))
     return replicates
+
+
+def fit_lasso(x, y, c):
+    """L1-penalised logistic regression (the LASSO of stage 04) on `x`, `y` at penalty `c`."""
+    # l1_ratio=1 is the pure L1 penalty (the `penalty` argument is deprecated)
+    model = LogisticRegression(
+        l1_ratio=1, C=c, solver="liblinear", class_weight="balanced",
+        tol=1e-5, max_iter=1000, random_state=0,
+    )  # fmt: skip
+    return model.fit(x, y)
+
+
+def _cv_task(c, x_fit, y_fit, x_val, y_val):
+    model = fit_lasso(x_fit, y_fit, c)
+    return roc_auc_score(y_val, model.decision_function(x_val)), int((model.coef_ != 0).sum())
+
+
+def lasso_cv(x, y, folds, c_grid, n_jobs=N_JOBS):
+    """Grouped cross-validation of the LASSO over a grid of penalties, folds fitted in parallel.
+
+    `folds` comes from `grouped_cv`. One task per (C, fold); liblinear is single-threaded, so
+    there is no nested parallelism. Returns a DataFrame with one row per C, in grid order:
+    `C`, `mean_auc`, `se_auc` (standard error over folds) and `mean_nonzero`. The fits do not
+    depend on the number of workers, so the table is the same for any `n_jobs`.
+    """
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y)
+    parts = [(x[fit], y[fit], x[val], y[val]) for fit, val in folds]
+    tasks = (joblib.delayed(_cv_task)(c, *part) for c in c_grid for part in parts)
+    results = joblib.Parallel(n_jobs=n_jobs)(tasks)
+    n_folds = len(folds)
+    rows = []
+    for i, c in enumerate(c_grid):
+        chunk = results[i * n_folds : (i + 1) * n_folds]
+        aucs = [r[0] for r in chunk]
+        n_nonzero = [r[1] for r in chunk]
+        rows.append(
+            {
+                "C": c,
+                "mean_auc": np.mean(aucs),
+                "se_auc": np.std(aucs, ddof=1) / np.sqrt(len(aucs)),
+                "mean_nonzero": np.mean(n_nonzero),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def fit_lasso_many(specs, n_jobs=N_JOBS):
+    """Fit several LASSOs in parallel: `specs` is a list of `(x, y, c)`, returns the fitted
+    models in the same order (each identical to `fit_lasso(x, y, c)`)."""
+    return joblib.Parallel(n_jobs=n_jobs)(joblib.delayed(fit_lasso)(x, y, c) for x, y, c in specs)
+
+
+def _boot_chunk(y, score, chunk, metric_fn):
+    return [metric_fn(y[idx], score[idx]) for idx in chunk]
+
+
+def bootstrap_metrics(y, score, replicates, metric_fn, names, n_jobs=N_JOBS):
+    """Metrics of `metric_fn(y[idx], score[idx])` on every bootstrap replicate, in parallel.
+
+    `replicates` is the list of index arrays of `cluster_bootstrap_indices` (drawn once by the
+    caller, so the draws do not depend on the number of workers); `metric_fn` returns a dict
+    with the keys `names`. Returns `{name: array with one value per replicate}`, in replicate
+    order: the same as a serial loop over the replicates.
+    """
+    y, score = np.asarray(y), np.asarray(score)
+    n_chunks = min(len(replicates), 8 * max(1, joblib.effective_n_jobs(n_jobs)))
+    chunks = [list(c) for c in np.array_split(np.arange(len(replicates)), n_chunks) if len(c)]
+    tasks = (
+        joblib.delayed(_boot_chunk)(y, score, [replicates[i] for i in chunk], metric_fn)
+        for chunk in chunks
+    )
+    values = [v for part in joblib.Parallel(n_jobs=n_jobs)(tasks) for v in part]
+    return {m: np.array([v[m] for v in values]) for m in names}
 
 
 def grid_cell(x, y, size):
