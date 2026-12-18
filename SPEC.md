@@ -8,7 +8,7 @@ Rank Fribourg residential buildings by their probability of a first photovoltaic
 ## Users
 - **Reader / marker** (professor, TA): clones the repository in the course workspace (Nuvolos), follows the README and regenerates every figure and table of the paper.
 - **Author** (Gauthier Loyer): writes the paper and is responsible for the choices and the numbers.
-- **AI assistance**: used to draft code, tests and documentation; declared in the paper appendix and logged in `docs/ai_log.md`. The paper text is the author's.
+- **AI assistance**: used to draft code, tests and documentation; declared in the paper appendix and logged in `docs/ai_log.md`.
 
 ## Definitions
 - **Population**: buildings in the federal building register (GWR), canton FR, status existing (`GSTAT` 1004), category residential (`GKAT` 1020, 1030, 1040). 76,171 buildings.
@@ -28,14 +28,14 @@ Rank Fribourg residential buildings by their probability of a first photovoltaic
 7. PCA + k-means: building segments, descriptive only.
 8. Heating sensitivity run: main model plus heating variables, reported as an upper bound contaminated by leakage.
 9. Register-lag check: compare the September and November 2026 plant files.
-10. Figures and tables for the paper; `paper/` holds the SIAM LaTeX source, written by the author.
+10. Figures and tables for the paper; `paper/` holds the SIAM LaTeX source.
 
 Metrics on the test pool: share of adopters captured in the top 5% and 10% of the ranking (versus random and the baselines), ROC AUC, average precision, with bootstrap intervals. A model that does not beat the baselines is a valid result.
 
 Cut order if late: neural net, then k-means. Never the baselines or the out-of-time test.
 
 ## Out of scope
-Non-residential buildings; other cantons; causal claims; predicting system size; socio-economic data; heating variables in the headline model; grid searches; GPU; AI-drafted paper text; per-building results in the paper (paper outputs are aggregated).
+Non-residential buildings; other cantons; causal claims; predicting system size; socio-economic data; heating variables in the headline model; grid searches; GPU; per-building results in the paper (paper outputs are aggregated).
 
 ## Stack
 | Choice | Why |

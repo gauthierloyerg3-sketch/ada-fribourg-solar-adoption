@@ -2,6 +2,11 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-18 (T21: paper text)
+- Done: full text of `paper/main.tex` (abstract, seven sections, references, declaration of tools), real captions for all floats; figures at their designed size (one-column 0.55, maps 0.8 of the text width), main-text floats `[!tbp]`; `ENFORCE_NO_PROSE = False`; README, SPEC, CLAUDE.md, paper README and test docstrings reworded to match; deadline moved to 2026-12-27.
+- Found: article-class build is 19 pages: main text pages 1 to 11, references 11 to 12, appendix from page 12. Every number in the text was checked against `figures/` (metrics, gaps, ablation, GP summary, segments, tables) or recomputed from `model_table.parquet` (yield deciles, neighbour quintiles, mean neighbour share, tariff fill share). The segment table's description column is empty (written by 05); the caption names the segments instead.
+- Open: author review of the text and of the 21 references; page count with the SIAM class; designed companion report (next task).
+
 ## 2026-12-10 (T20: paper float plan)
 - Done: main text reduced to 7 floats, the other floats moved to the appendix section "Supplementary tables and figures" (`paper/main.tex`); new `figures/table_model_gaps_main.tex` (label `y`, four pairs, same cell strings as the full table); gap tables print readable model names; `gp_residual_map.pdf` and `map_adoption.pdf` redrawn 5.0 in wide at STYLE font sizes; top-25 LASSO table excused in `NOT_IN_PAPER`; one new test; `table_ablation.tex` without the feature column (two-level header, groups in notes under the table) so it prints at about 8 pt instead of 5 pt at text width. Stage 05 run twice: byte-identical, `metrics.csv` and `report.md` unchanged.
 - Found: the feature-group table, scaled to the text width, printed at about 5 pt (fixed above). Article-class build is 12 pages (main-text floats pages 1 to 5, appendix pages 6 to 12), no `Float too large`, no `Overfull`; the full LASSO table needed `\scriptsize` to fit its page. Stage 05 takes about 3 minutes.

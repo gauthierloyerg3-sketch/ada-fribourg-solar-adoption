@@ -54,7 +54,7 @@ The executed copies go to `/tmp/nb`; the committed notebooks stay untouched. Dat
 `figures/report.md` is a plain-language report of the last run (what was run, headline numbers with intervals, verdicts, limits), written by `code/05_figures.ipynb` and shown at the end of that notebook. It is a run report, not paper text.
 
 ## Paper
-The LaTeX source is in `paper/` (build with `latexmk -pdf main.tex` from that folder; see `paper/README.md`). It pulls every figure and table from `figures/`; the text is written by the author.
+The LaTeX source is in `paper/` (build with `latexmk -pdf main.tex` from that folder; see `paper/README.md`). It pulls every figure and table from `figures/`.
 
 ## Data sources
 All four are Swiss federal open data, with source attribution required. URLs, versions, terms and suggested citations are in `docs/data_sources.md`.
@@ -69,7 +69,7 @@ All four are Swiss federal open data, with source attribution required. URLs, ve
 - Seeds are fixed. The neural network scores are stored at 4 decimals and the others at 6, so that small floating-point differences between machines do not change the ranking.
 
 ## AI use
-AI assistance (Claude Code) was used to draft code, tests and documentation, as the course allows. Each request and the files it touched are logged in `docs/ai_log.md`, design decisions are in `docs/decisions.md`, and `.claude/` holds the assistant configuration. The paper text is written by the author.
+AI assistance (Claude Code) was used as the course allows; its use is declared in the paper appendix. Each request and the files it touched are logged in `docs/ai_log.md`, design decisions are in `docs/decisions.md`, and `.claude/` holds the assistant configuration.
 
 ## Recording
 Recording: link to be added before submission.

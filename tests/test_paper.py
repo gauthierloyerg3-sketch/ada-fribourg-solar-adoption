@@ -1,9 +1,8 @@
 """Checks on the paper source in paper/main.tex: wiring of figures and tables, not the text.
 
-The prose is written by the author. These tests guard that every figure and table that main.tex
-includes exists, that every output listed in figures/README.md is used in the paper (or excused),
-that the sections follow the course order, and, while the paper is a skeleton, that main.tex holds
-no prose.
+These tests guard that every figure and table that main.tex includes exists, that every output
+listed in figures/README.md is used in the paper (or excused), and that the sections follow the
+course order. The no-prose guard applied to the skeleton and is now switched off.
 
 Drafted with an AI assistant, see docs/ai_log.md.
 """
@@ -15,10 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT / "paper"
 FIGURES = ROOT / "figures"
 
-# Switch for test_no_prose_in_main_tex: True while main.tex is a skeleton (commands, comments and
-# short placeholder captions only). Set to False once the author's own paragraphs are added, since
-# the test would reject them.
-ENFORCE_NO_PROSE = True
+# Switch for test_no_prose_in_main_tex: True while main.tex was a skeleton (commands, comments and
+# short placeholder captions only). False now that main.tex holds the paper text.
+ENFORCE_NO_PROSE = False
 
 # Outputs listed in figures/README.md that are deliberately not in the paper (one reason per
 # entry). CSV files are not floats and are not checked.
@@ -97,7 +95,7 @@ def test_section_headings_in_course_order():
 
 
 def test_no_prose_in_main_tex():
-    """Skeleton guard (the paper text is the author's own): outside table and figure floats,
+    """Skeleton guard: outside table and figure floats,
     main.tex may hold only LaTeX commands (lines starting with a backslash), comments and blank
     lines, and no line exceeds 200 characters. Lines inside floats (captions) are not checked for
     prose. Skipped when ENFORCE_NO_PROSE is False."""

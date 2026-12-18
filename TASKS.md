@@ -31,7 +31,8 @@ Rules for every task (not repeated below):
 | T14 | Wire figures into paper/ and check them in CI | done | T13, author adds SIAM template | sonnet, medium | 13 Dec | no |
 | T15 | Reproducibility: pin, Python version, README | done | T14, author checks Nuvolos | sonnet, medium | week of 14 Dec | no |
 | T17 | Generated results report (`figures/report.md`) | done | T13 | sonnet, medium | none | yes |
-| T16 | Final freeze: executed notebooks, number check | todo | T15, author's paper draft | haiku, low | 20 Dec | no |
+| T21 | Paper text: all sections, captions, references, declaration | done | T20 | opus, high | 20 Dec | no |
+| T16 | Final freeze: executed notebooks, number check | todo | T15, T21 reviewed by the author | haiku, low | 27 Dec | no |
 | T18 | Submission cleanup: documentation, code comments, notebooks, tests | done | none | sonnet, medium | 20 Dec | no |
 | T19 | Register lookup baseline and feature-group refits | done | T13 | sonnet, medium | none | no |
 | T20 | Paper float plan: main text and supplementary appendix | done | T19 | sonnet, medium | 13 Dec | no |
@@ -135,6 +136,11 @@ Files: code/05_figures.ipynb (readable model names in the gap tables, `table_mod
 Acceptance: `metrics.csv`, `report.md` and all other tables and figures byte-identical; second run of 05 byte-identical; `pytest` and `ruff check .` pass; `main.tex` compiles with no `Float too large` warning; `ENFORCE_NO_PROSE` unchanged.
 Status: done.
 
+**T21 Paper text.** Goal: the full text of `paper/main.tex` (abstract to declaration of tools), real captions, references, main text near 10 pages.
+Files: paper/main.tex, paper/README.md, tests/test_paper.py (`ENFORCE_NO_PROSE = False`).
+Acceptance: compiles with no undefined reference or citation; every number in the text traced to `figures/` or `data/processed/`; `pytest` and `ruff check .` pass.
+Status: done (draft; the author reviews and edits).
+
 ## Author tasks (not delegated to the AI assistant)
 
 | What | Blocks |
@@ -145,9 +151,9 @@ Status: done.
 | Manual aerial-photo check of 50 "no PV" buildings | paper data section (13 Dec) |
 | Check the Python version and CPU of the Nuvolos workspace (Python reported 3.11+, 2026-12-09; CPU not reported) | T15 (14 Dec) |
 | Add the SIAM template to paper/ (`siamart220329.cls`, see paper/README.md; check its licence) | T14 (13 Dec) |
-| Write the paper | draft 13 Dec, final 20 Dec |
+| Review and edit the paper text; check the citations | final 27 Dec |
 | Reproduction test in Nuvolos (fresh clone, README) | week of 14 Dec |
-| Record the 15-minute video; submit repo URL and commit SHA | 20 Dec, 23:59 Zurich |
+| Record the 15-minute video; submit repo URL and commit SHA | 27 Dec, 23:59 Zurich |
 
 ## Coverage
 

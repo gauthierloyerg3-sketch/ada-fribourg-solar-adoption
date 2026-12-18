@@ -18,7 +18,7 @@ The approved proposal belongs in docs/proposal.md and is not in the repo yet. Do
 - Shared logic lives in code/helpers.py and is unit-tested in tests/.
 - `code/` is not a Python package (the name clashes with the standard-library module `code`): never add `__init__.py` there; import with `import helpers` (pytest gets the path from pyproject.toml).
 - data/raw/ is git-ignored; data/processed/ (Parquet extracts) and figures/ are committed.
-- paper/ will hold the SIAM LaTeX source. Gauthier writes the text; AI sessions only wire figures and tables in and check numbers against code output.
+- paper/ holds the SIAM LaTeX source. AI sessions may draft and edit the text at Gauthier's request; every number must match code output.
 
 # Workflow
 - One task = one branch = one PR into main. Never push to main directly.
@@ -62,7 +62,7 @@ Before every task, write: Task: X -> model: Y, effort: Z, because ...
 - Nothing about any employer or private client data belongs in this repo.
 
 # Deadlines
-Submission: Sunday 2026-12-20, 23:59 Zurich time. Late = zero.
+Submission: Sunday 2026-12-27, 23:59 Zurich time. Late = zero.
 - `paper.pdf`: SIAM article template, about 10 pages (at least 8 excluding references). Sections in order: Abstract, Introduction, Research question and literature, Methodology, Data set (source and cleaning), Implementation, Results, Conclusion, Appendix (declaration of tools).
 - Recording of about 15 minutes (file or link in README).
 - README: what it does, install, run order, runtime and machine, data sources and licences.
@@ -74,7 +74,8 @@ Submission: Sunday 2026-12-20, 23:59 Zurich time. Late = zero.
 | Sun 6 Dec | Neural net + GP on residuals |
 | Sun 13 Dec | PCA + k-means, all figures, paper draft |
 | Week of 14 Dec | Reproduction test in Nuvolos (fresh clone, follow README) |
-| Sun 20 Dec | Recording, README, submit repo URL + commit SHA |
+| Sun 20 Dec | Paper draft complete |
+| Sun 27 Dec | Recording, README, submit repo URL + commit SHA |
 
 Cut order if late: neural net first, then k-means. Never the baselines or the out-of-time test.
 
