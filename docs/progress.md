@@ -4,7 +4,7 @@ Dated entries, newest first: what was done, what was found, and open items.
 
 ## 2026-12-19 (descriptive-statistics table)
 - Done: `figures/table_descriptive.tex` (05): mean, median, share missing of 12 numeric features on both pools, train means for adopters and non-adopters; Data set section of the paper cites it (Table tab:descriptive). Stage 05 only re-run; every other output byte-identical (PDFs restored).
-- Found: adopters have fewer dwellings (1.49 against 2.25) and more neighbour PV within 250 m (13.2% against 10.9%); tariff 21.06 to 32.16 Rp./kWh between cut-offs; only `ganzwhg` has missing values (0.3%).
+- Found: adopters have fewer dwellings (1.49 against 2.25) and more neighbour PV within 250 m (13.2% against 10.9%); tariff 21.06 to 32.16 Rp./kWh between cut-offs; missing values: `ganzwhg` 0.3%, `garea` and `gastw` under 0.05%, the rest none; tariff filled with the canton median for 2.0% (train) and 1.5% (test). Missing-share columns dropped from the table (almost all zero) and stated in the caption instead.
 - Open: none for this task.
 
 ## 2026-12-18 (T25: runtime)
