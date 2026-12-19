@@ -2,6 +2,11 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-19 (course-guideline check, README)
+- Done: repository checked against the course requirements and shipping guide. README cut to one page (what it does, install, run order, runtime and machine, data sources and licences, recording); run details, runtime table and CI checks moved to `docs/reproduce.md`. Figures checked: every axis labelled with units, every figure captioned in the paper. T24 and the descriptive table reviewed (PASS).
+- Found: ElCom tariffs do not require attribution (the other three sources do); README says so. Repository is already public.
+- Next: official SIAM class from the author, paper review, PR into `main`, `paper.pdf` at the root, recording link, submission email.
+
 ## 2026-12-19 (T24: code structure)
 - Done: presentation code moved from `helpers.py` to the new `code/report.py` (`feature_label`, `latex_escape`, `format_interval`, `gap_verdict`, `spatial_verdict`, `hit_rate_and_lift`, `group_verdict`, `build_report` and its private helpers, `REPORT_*`, `SPATIAL_P_THRESHOLD`); one `report.thousands(value)` (number or formatted string) replaces the two local definitions in 05 and the `replace(",", "{,}")` calls in 03; tests split into `tests/test_report.py` (+2 for `thousands`, 132 in total); ruff `target-version` py311; docs and the test count in `paper/main.tex` updated.
 - Found: pure refactor, stages 03 to 05 re-run on fresh kernels give byte-identical data and figure files. The 05 variable `report` (run text) was renamed `report_text` so it no longer shadows the module. Label tables (`MODEL_LABELS`, register code lists) stay in `helpers.py`.
