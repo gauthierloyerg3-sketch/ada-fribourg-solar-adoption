@@ -129,6 +129,14 @@ with $u_c$ the cell centre and $\alpha_c = n_c^{-2}\sum_{i\in c} p_i(1-p_i)$ the
 
 \paragraph{Other patterns} Adoption falls with the number of dwellings, from 9.9\% for one to 2.9\% for four or more (training pool), and is about half as high in buildings with ancillary or partial residential use (Table~\ref{tab:adoption_by_type}). It rises with the neighbour PV share, from roughly 4\% in the lowest quintile to 11--12\% in the highest (Figure~\ref{fig:adoption_by_neighbour_share}). The mean 250~m share rose from 11.1\% to 18.6\% between the two cut-offs, so the feature distribution shifts between periods.
 
+\paragraph{Feature summary} Table~\ref{tab:descriptive} summarises the numeric features. Adopters have fewer dwellings than non-adopters (mean 1.49 against 2.25) and more PV among neighbours within 250~m (13.2\% against 10.9\%). The tariff rises from 21.06 to 32.16 Rp./kWh between the two cut-offs, which is why the model uses its deviation from the canton median.
+
+\begin{table}[!tbp]
+\centering
+\caption{Numeric features of the train and test pools (pool sizes in brackets) and train means by outcome. Means and medians ignore missing values; ``Miss.'' is the share missing. Tariff gaps are filled with the canton median.}\label{tab:descriptive}
+\fitwidth{\input{../figures/table_descriptive.tex}}
+\end{table}
+
 \paragraph{Register lag} First installations on population buildings fall from 3,395 in 2024 to 1,839 in 2025. Between the September and November 2026 plant files the 2025 count grew by 46 (2.5\%) and the 2024 count by 10 (Table~\ref{tab:register_lag}). Late registration explains part of the 2025 shortfall, but a two-month window cannot measure longer lags; the 2024-only label is the check.
 
 \paragraph{Why heating is out of the main model} Heating fields are today's snapshot. A boiler replaced by a heat pump in 2023 shows the heat pump, and the update date, today. In the training pool, buildings whose heating record is dated after the cut-off adopted at 15.3\%, against 6.1\% for those dated before (Table~\ref{tab:heating_leak}): heating renovations and PV often come together, so today's heating fields partly reveal the outcome.

@@ -2,6 +2,11 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-19 (descriptive-statistics table)
+- Done: `figures/table_descriptive.tex` (05): mean, median, share missing of 12 numeric features on both pools, train means for adopters and non-adopters; Data set section of the paper cites it (Table tab:descriptive). Stage 05 only re-run; every other output byte-identical (PDFs restored).
+- Found: adopters have fewer dwellings (1.49 against 2.25) and more neighbour PV within 250 m (13.2% against 10.9%); tariff 21.06 to 32.16 Rp./kWh between cut-offs; only `ganzwhg` has missing values (0.3%).
+- Open: none for this task.
+
 ## 2026-12-18 (T25: runtime)
 - Done: `helpers.fit_lasso`, `lasso_cv` (one joblib task per C x fold), `fit_lasso_many`, `bootstrap_metrics` (replicates drawn once in the parent, reassembled in order), `N_JOBS = -1`; used for every LASSO CV, refit and heating fit in 04 and the three bootstrap loops in 05; joblib pinned. 41 non-PDF outputs byte-identical; pytest 130 passed; reviewer PASS.
 - Found: 4 cores: 04 from 486 s to 266 s, 05 from 185 s to 64 s. Before T25, a fresh-clone run on 2 cores (Python 3.11, no network) took 12 min 55 s and reproduced every checked output.

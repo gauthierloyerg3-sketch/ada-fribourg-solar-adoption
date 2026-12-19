@@ -22,6 +22,7 @@ Index of every file in this folder: what it shows and which stage writes it. Eve
 | `adoption_by_yield.pdf` | Adoption rate by decile of yearly roof yield, train and test pools (inverted U) | 05 |
 | `adoption_by_neighbour_share.pdf` | Adoption rate by quintile of the neighbour PV share at 250 m, train and test pools | 05 |
 | `table_adoption_by_type.tex` | Buildings and adoption rate by building category (gkat) and number of dwellings, both pools | 05 |
+| `table_descriptive.tex` | Mean, median and share missing of the numeric pool features, train and test pools, plus train means for adopters and non-adopters | 05 |
 | `map_adoption.pdf` | 1 km cell maps, test pool: observed adoption rate and mean LASSO score percentile | 05 |
 | `table_lasso_coef.tex` | The 25 largest non-zero LASSO coefficients (standardised features), readable labels, chosen C | 04 |
 | `table_lasso_coef_full.tex` | All non-zero LASSO coefficients, same format | 04 |
