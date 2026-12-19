@@ -71,6 +71,7 @@ Raw downloads go to `data/raw/` (git-ignored). Everything below is committed in 
 ## Interfaces
 - Stages: `code/01_get_data.py` -> `02_clean.ipynb` -> `03_features.ipynb` -> `04_model.ipynb` -> `05_figures.ipynb`. Each reads only what the previous stage saved. Only 01 touches the network.
 - `code/helpers.py`: `build_pool(buildings, pv, cutoff)`, `make_label(pool, pv, start, end)`, `neighbour_pv_share(xy, has_pv, radius)`, `capture_at_k(y, score, k)`, `grouped_cv(...)`.
+- `code/report.py`: text and table formatting, `build_report(...)`, `feature_label`, `latex_escape`, `format_interval`, `thousands`.
 - Outputs: `figures/*.pdf` and `figures/*.tex` (tables), plus `figures/metrics.csv`, `figures/ablation.csv` and `figures/report.md` (generated results report, plain language, aggregated).
 
 ## Verified on the files of 2026-11-13

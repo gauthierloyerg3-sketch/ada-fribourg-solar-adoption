@@ -15,7 +15,7 @@ The approved proposal belongs in docs/proposal.md and is not in the repo yet. Do
 
 # Architecture
 - Five stages, one file each: code/01_get_data.py, 02_clean.ipynb, 03_features.ipynb, 04_model.ipynb, 05_figures.ipynb. Each stage reads only what the previous one saved. Only stage 01 touches the network.
-- Shared logic lives in code/helpers.py and is unit-tested in tests/.
+- Shared logic lives in code/helpers.py (data, features, models) and code/report.py (tables, report text); both are unit-tested in tests/.
 - `code/` is not a Python package (the name clashes with the standard-library module `code`): never add `__init__.py` there; import with `import helpers` (pytest gets the path from pyproject.toml).
 - data/raw/ is git-ignored; data/processed/ (Parquet extracts) and figures/ are committed.
 - paper/ holds the SIAM LaTeX source. AI sessions may draft and edit the text at Gauthier's request; every number must match code output.

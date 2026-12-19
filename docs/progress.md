@@ -2,6 +2,11 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-19 (T24: code structure)
+- Done: presentation code moved from `helpers.py` to the new `code/report.py` (`feature_label`, `latex_escape`, `format_interval`, `gap_verdict`, `spatial_verdict`, `hit_rate_and_lift`, `group_verdict`, `build_report` and its private helpers, `REPORT_*`, `SPATIAL_P_THRESHOLD`); one `report.thousands(value)` (number or formatted string) replaces the two local definitions in 05 and the `replace(",", "{,}")` calls in 03; tests split into `tests/test_report.py` (+2 for `thousands`, 132 in total); ruff `target-version` py311; docs and the test count in `paper/main.tex` updated.
+- Found: pure refactor, stages 03 to 05 re-run on fresh kernels give byte-identical data and figure files. The 05 variable `report` (run text) was renamed `report_text` so it no longer shadows the module. Label tables (`MODEL_LABELS`, register code lists) stay in `helpers.py`.
+- Next: T16 (final freeze).
+
 ## 2026-12-19 (descriptive-statistics table)
 - Done: `figures/table_descriptive.tex` (05): mean, median, share missing of 12 numeric features on both pools, train means for adopters and non-adopters; Data set section of the paper cites it (Table tab:descriptive). Stage 05 only re-run; every other output byte-identical (PDFs restored).
 - Found: adopters have fewer dwellings (1.49 against 2.25) and more neighbour PV within 250 m (13.2% against 10.9%); tariff 21.06 to 32.16 Rp./kWh between cut-offs; missing values: `ganzwhg` 0.3%, `garea` and `gastw` under 0.05%, the rest none; tariff filled with the canton median for 2.0% (train) and 1.5% (test). Missing-share columns dropped from the table (almost all zero) and stated in the caption instead.

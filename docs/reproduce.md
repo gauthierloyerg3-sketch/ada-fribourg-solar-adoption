@@ -3,7 +3,7 @@
 Detail moved out of the README: what each stage writes, the full runtime measurements, and what CI checks.
 
 ## Repository map
-- `code/`: the pipeline. `01_get_data.py` (the only stage that uses the network), notebooks `02_clean`, `03_features`, `04_model`, `05_figures`, and `helpers.py` (shared, unit-tested functions). It is not a Python package (the name would clash with the standard-library module `code`), so there is no `__init__.py`.
+- `code/`: the pipeline. `01_get_data.py` (the only stage that uses the network), notebooks `02_clean`, `03_features`, `04_model`, `05_figures`, `helpers.py` (shared, unit-tested functions: data, features, models) and `report.py` (table and report text formatting). It is not a Python package (the name would clash with the standard-library module `code`), so there is no `__init__.py`.
 - `data/processed/`: committed Parquet extracts and tables (building level, open federal data) and `sources.json` (URL, size, time and sha256 of each download). `data/raw/` holds the downloads and is git-ignored.
 - `figures/`: every figure and table of the paper, `metrics.csv` and a generated results report; `figures/README.md` indexes each file.
 - `paper/`: LaTeX source of the paper (see `paper/README.md`).

@@ -17,6 +17,7 @@ import helpers
 import numpy as np
 import pandas as pd
 import pytest
+import report
 
 HEATING_COLUMNS = ["genh1", "gwaerzh1", "gwaerdath1"]
 
@@ -292,7 +293,7 @@ def test_lasso_tables_use_readable_labels_and_cv_file_matches_the_grid():
     train = table[table["split"] == "train"].reset_index(drop=True)
     params = helpers.fit_features(train)
     # Every feature of the LASSO has a label of its own (no fall-back to the identifier)
-    unlabelled = [c for c in params["columns"] if helpers.feature_label(c) == c]
+    unlabelled = [c for c in params["columns"] if report.feature_label(c) == c]
     assert unlabelled == []
     short = (helpers.FIGURES / "table_lasso_coef.tex").read_text()
     full = (helpers.FIGURES / "table_lasso_coef_full.tex").read_text()
@@ -317,26 +318,26 @@ def test_requirements_pin_every_package_with_an_exact_version():
 def test_report_headline_numbers_match_metrics_csv():
     # The headline table of figures/report.md is written by stage 05 from the same frame as
     # metrics.csv, so the text cannot drift from the numbers
-    report = (helpers.FIGURES / "report.md").read_text(encoding="utf-8")
+    text = (helpers.FIGURES / "report.md").read_text(encoding="utf-8")
     metrics = pd.read_csv(helpers.FIGURES / "metrics.csv")
     row = metrics[
         (metrics["model"] == "lasso") & (metrics["split"] == "test") & (metrics["label"] == "y")
     ]
     row = row.iloc[0]
     line = next(
-        x for x in report.splitlines() if x.startswith(f"| {helpers.MODEL_LABELS['lasso']} |")
+        x for x in text.splitlines() if x.startswith(f"| {helpers.MODEL_LABELS['lasso']} |")
     )
     cells = [c.strip() for c in line.strip("|").split("|")]
     for cell, key in zip(
         cells[1:5], ["capture_5", "capture_10", "roc_auc", "avg_precision"], strict=True
     ):
-        expected = helpers.format_interval(row[key], row[f"{key}_lo"], row[f"{key}_hi"])
+        expected = report.format_interval(row[key], row[f"{key}_lo"], row[f"{key}_hi"])
         assert cell == expected, key
-    hit, lift = helpers.hit_rate_and_lift(
+    hit, lift = report.hit_rate_and_lift(
         row["capture_10"], row["positives"], row["n"], row["base_rate"]
     )
     assert cells[5] == f"{100 * hit:.1f}%" and cells[6] == f"{lift:.2f}"
-    assert report.endswith("\n") and "\r" not in report
+    assert text.endswith("\n") and "\r" not in text
 
 
 def test_main_gap_table_is_four_pairs_of_the_full_table():
@@ -352,7 +353,7 @@ def test_main_gap_table_is_four_pairs_of_the_full_table():
         ("mlp", "lasso"),
     ]
     names = [
-        helpers.latex_escape(f"{helpers.MODEL_LABELS[a]} minus {helpers.MODEL_LABELS[b]}")
+        report.latex_escape(f"{helpers.MODEL_LABELS[a]} minus {helpers.MODEL_LABELS[b]}")
         for a, b in pairs
     ]
     assert [row.split(" & ")[0] for row in rows] == names
