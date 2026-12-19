@@ -1,5 +1,5 @@
 # Exact pins of the direct dependencies, one set for every Python version. Python 3.11 or
-# later is needed (the Nuvolos workspace reports 3.11 or later). Results were produced and
+# later is needed. Results were produced and
 # checked on Python 3.11 and 3.13; CI runs 3.11, regenerates the tables and metrics and diffs
 # them against the committed files.
 # numpy 2.4.6 and scipy 1.17.1 are the newest releases with CPython 3.11 wheels: numpy 2.5 and

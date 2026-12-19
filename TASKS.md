@@ -153,10 +153,10 @@ Status: done (draft; the author reviews and edits).
 | Write to the TA: `.claude/` and CI files in the graded repo, residential-only population, heating out of the main model | T09 (6 Dec) |
 | Choose the bootstrap resampling unit (building or municipality) | T08 (29 Nov) |
 | Manual aerial-photo check of 50 "no PV" buildings | paper data section (13 Dec) |
-| Check the Python version and CPU of the Nuvolos workspace (Python reported 3.11+, 2026-12-09; CPU not reported) | T15 (14 Dec) |
+| ~~Check the Python version and CPU of the Nuvolos workspace~~ dropped 2026-12-19: a Nuvolos run is no longer required (teacher) | T15 (14 Dec) |
 | Add the SIAM template to paper/ (`siamart220329.cls`, see paper/README.md; check its licence) | T14 (13 Dec) |
 | Review and edit the paper text; check the citations | final 27 Dec |
-| Reproduction test in Nuvolos (fresh clone, README) | week of 14 Dec |
+| ~~Reproduction test in Nuvolos~~ dropped 2026-12-19: no longer required (teacher); fresh-clone runs done in the cloud container instead | week of 14 Dec |
 | Record the 15-minute video; submit repo URL and commit SHA | 27 Dec, 23:59 Zurich |
 
 ## Coverage
@@ -175,7 +175,7 @@ Status: done (draft; the author reviews and edits).
 | 10: figures, tables, paper/ | T13, T14, author (text) |
 | Metrics with bootstrap intervals | T08 |
 | Acceptance 1: pytest incl. leakage tests | existing pool test, T04 |
-| Acceptance 2: 02 to 05 fresh kernel, no network, < 15 min | CI, T15, author (Nuvolos run) |
+| Acceptance 2: 02 to 05 fresh kernel, no network, < 15 min | CI, T15, fresh-clone runs 2026-12-18 (1 core 10 min 55 s) |
 | Acceptance 3: metrics.csv regenerated and equal, all rows | T06 to T10, CI diff |
 | Acceptance 4: paper figures exist and are rewritten | T13, T14 |
 | Risks 1, 2, 7, 8 | T03, T01, author, T15 |

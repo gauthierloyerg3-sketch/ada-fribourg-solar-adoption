@@ -46,7 +46,6 @@ The executed copies go to `/tmp/nb`; the committed notebooks stay untouched. Dat
 - Measured on 2026-12-18 from a fresh clone of the repository, in a new Python 3.11.18 environment built from `requirements.txt`, with network access cut and the run pinned to a fixed number of CPU cores (a small cloud container, 15 GB memory, no GPU). Stages 02 to 05 on fresh kernels: **1 core: 10 minutes 55 seconds** (02: 3 s, 03: 4 s, 04: 456 s, 05: 192 s); **2 cores: 7 minutes 57 seconds** (04: 352 s, 05: 118 s); 4 cores: about 5.5 minutes (04: 266 s, 05: 64 s). Every checked output was reproduced byte for byte; figure PDFs differ in bytes only. The LASSO fits and bootstrap replicates run in parallel on all available cores (`N_JOBS` in `code/helpers.py`); results do not depend on the number of cores.
 - CI (GitHub-hosted ubuntu runner, Python 3.11): install, lint, tests and stages 02 to 05 in about 5 minutes.
 - Stage 01: about 15 seconds on top of the 1.5 GB download.
-- Course workspace (Nuvolos): Python 3.11 or later; CPU not reported and not yet timed there.
 
 ## Outputs
 `figures/` holds the PDF figures, the `.tex` table fragments used by the paper, `metrics.csv` and `report.md`; `figures/README.md` lists each file and the stage that writes it. Paper outputs are aggregated (rates by group, grid-cell maps, metrics); the building-level extracts are only in `data/processed/`.
