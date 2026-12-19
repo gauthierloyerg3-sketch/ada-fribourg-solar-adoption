@@ -56,7 +56,7 @@ Before every task, write: Task: X -> model: Y, effort: Z, because ...
 - No caches, checkpoints, virtual environments or editor settings in git. `.claude/` and `.github/` are project configuration: committed, and declared in the paper appendix.
 - Code not written by Gauthier (forums, repos, blogs): a comment with source and licence where it appears, and listed in the paper appendix. Code from other students of this course or previous years: never.
 - Code drafted by an AI assistant: say so in a comment or the appendix, with what was asked.
-- Must also run in the course's Nuvolos workspace (modest CPU, no GPU): no long grid searches, keep models small.
+- Must run from a fresh clone on a modest CPU (no GPU) in under 15 minutes: no long grid searches, keep models small. (A Nuvolos run is no longer required, see docs/decisions.md.)
 - Never rewrite git history (no force-push, no rebase of pushed commits). The graded commit must be on `main`.
 - Paper outputs are aggregated (grid-cell or municipality maps, metrics, segments): no per-building results in the paper or in figures. Building-level extracts in data/processed/ are committed (open federal data).
 - Nothing about any employer or private client data belongs in this repo.
@@ -73,7 +73,7 @@ Submission: Sunday 2026-12-27, 23:59 Zurich time. Late = zero.
 | Sun 29 Nov | Baselines + LASSO, first results |
 | Sun 6 Dec | Neural net + GP on residuals |
 | Sun 13 Dec | PCA + k-means, all figures, paper draft |
-| Week of 14 Dec | Reproduction test in Nuvolos (fresh clone, follow README) |
+| Week of 14 Dec | Reproduction test (fresh clone, follow README): done 18 Dec |
 | Sun 20 Dec | Paper draft complete |
 | Sun 27 Dec | Recording, README, submit repo URL + commit SHA |
 

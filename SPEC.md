@@ -6,7 +6,7 @@ Status: approved 2026-11-13. Not checked against the course proposal, which is n
 Rank Fribourg residential buildings by their probability of a first photovoltaic (PV) installation within two years, using public data only, and report which building traits carry the ranking. Evaluation is out-of-time.
 
 ## Users
-- **Reader / marker** (professor, TA): clones the repository in the course workspace (Nuvolos), follows the README and regenerates every figure and table of the paper.
+- **Reader / marker** (professor, TA): clones the repository, follows the README and regenerates every figure and table of the paper.
 - **Author** (Gauthier Loyer): writes the paper and is responsible for the choices and the numbers.
 - **AI assistance**: used to draft code, tests and documentation; declared in the paper appendix and logged in `docs/ai_log.md`.
 
@@ -42,7 +42,7 @@ Non-residential buildings; other cantons; causal claims; predicting system size;
 | Choice | Why |
 |---|---|
 | Python, pandas, pyarrow | Course standard; Parquet keeps extracts small and typed |
-| `sqlite3` (standard library) to read the roof GeoPackage | A GeoPackage is a SQLite file and the join is on EGID, so no GDAL install is needed in Nuvolos |
+| `sqlite3` (standard library) to read the roof GeoPackage | A GeoPackage is a SQLite file and the join is on EGID, so no GDAL install is needed |
 | scipy `cKDTree` | Neighbour counts for ~76k points in seconds |
 | scikit-learn for all models, including the MLP | One small CPU-only dependency; PyTorch only if the course requires it |
 | matplotlib grid maps | Aggregated maps without a boundary dataset or geopandas |
@@ -93,11 +93,11 @@ Raw downloads go to `data/raw/` (git-ignored). Everything below is committed in 
 5. **Same buildings in train and test.** The test is out-of-time, not out-of-sample across buildings. Train is the 2022-23 boom, test is after it.
 6. **GP size.** Hectare cells probably give far more than the ~3,000 points an exact GP handles on a small CPU; expect 500 m or 1 km cells.
 7. **Unregistered systems.** The 50-building aerial-photo check is manual work by the author.
-8. **Environment.** Nuvolos Python version and CPU are unverified. The opendata.swiss API returns 403 from the cloud sessions; tariffs come from LINDAS instead. Two GWR municipality numbers (2056, 2239) have no tariff row.
+8. **Environment.** A Nuvolos run is no longer required (2026-12-19); fresh-clone runs on Python 3.11 take 11 minutes on one core. The opendata.swiss API returns 403 from the cloud sessions; tariffs come from LINDAS instead. Two GWR municipality numbers (2056, 2239) have no tariff row.
 9. **Time.** Five weeks of part-time project work; first milestone (building table) is 22 November.
 
 ## Acceptance test (proves v1)
-On a fresh clone in Nuvolos:
+On a fresh clone, CPU only:
 1. `pip install -r requirements.txt`, then `pytest` passes, including the leakage tests: no pool building has a PV start <= T, and the neighbour share ignores installations after T.
 2. Notebooks 02 to 05 run in order on a fresh kernel from the committed extracts, with no network, in under 15 minutes.
 3. `figures/metrics.csv` is regenerated and equals the committed file. It holds, for the 2024-25 test and the 2024-only row: capture at 5% and 10%, ROC AUC and average precision for random, the baselines, LASSO, the neural net, and the heating sensitivity run.
