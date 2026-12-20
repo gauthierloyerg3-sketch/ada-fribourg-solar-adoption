@@ -8,8 +8,9 @@ Ranks the residential buildings of the canton of Fribourg by their probability o
 Main result (`figures/metrics.csv`, 51,725 test buildings, 4,020 adopters): the top 10% of the LASSO ranking captures 19.5% of adopters (random 10%, roof yield 7.3%, neighbour PV share 13.1%), with ROC AUC 0.664. A lookup of past adoption by building class and construction period does almost as well (19.1%, AUC 0.647).
 
 ## Install
-Python 3.11 or later.
+Python 3.11 or later (check with `python3 --version`; the `python3` built into macOS is 3.9, which fails: install 3.12, e.g. `brew install python@3.12`).
 ```
+python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
