@@ -349,10 +349,11 @@ def _card_inputs():
 
 def test_results_card_plain_text_has_the_committed_numbers():
     metrics, bt, ab = _card_inputs()
-    card = results_card(metrics, bt, ab, color=False)
+    raw = results_card(metrics, bt, ab, color=False)
+    card = " ".join(raw.split())  # bullets wrap at 78 characters: compare on joined text
     main = metrics[(metrics["split"] == "test") & (metrics["label"] == "y")].set_index("model")
     bt = bt.set_index("model")
-    assert "\x1b" not in card
+    assert "\x1b" not in raw
     assert f"{main.loc['lasso', 'capture_10']:.1%}" in card
     assert f"{int(main.loc['lasso', 'positives']):,}" in card
     assert f"LASSO {bt.loc['lasso', 'capture_10']:.1%}" in card
@@ -374,6 +375,12 @@ def test_results_card_bar_blocks():
     assert (b.count("\u2588"), b.count("\u258c"), len(b)) == (19, 1, 20)
     b = bar(0.073)
     assert (b.count("\u2588"), b.count("\u258c"), len(b)) == (7, 0, 20)
+    # bar follows the printed value: 0.194527 prints as 19.5% and gets the half block,
+    # 0.191294 prints as 19.1% and does not
+    b = bar(0.194527)
+    assert (b.count("\u2588"), b.count("\u258c")) == (19, 1)
+    b = bar(0.191294)
+    assert (b.count("\u2588"), b.count("\u258c")) == (19, 0)
 
 
 def test_results_card_lines_are_short():

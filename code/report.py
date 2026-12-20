@@ -767,15 +767,18 @@ def build_report(metrics, gaps, gp_summary, segments_summary, lasso_cv, n_boot, 
 
 CARD_MODELS = ["roof_yield", "random", "nbr_share", "register_lookup", "lasso"]
 BAR_WIDTH = 20
+# Spoken names of the feature groups for the card (labels in helpers.ABLATION_LABELS are terse)
+CARD_GROUP_NAMES = {"type": "building type", "period": "construction period"}
 
 
 def bar(share, width=BAR_WIDTH):
     """Text bar: one full block per percentage point, a half block for a remainder >= 0.5.
 
     `share` is a fraction (0.195 -> 19 full blocks and one half block), padded with light shade
-    to `width` characters.
+    to `width` characters. The bar follows the value as printed (one decimal, e.g. 0.19453 is
+    shown as 19.5% and gets the half block), so bar and number never disagree.
     """
-    units = int(share * 200 + 1e-9)  # half points
+    units = int(round(share * 100, 1) * 2 + 1e-9)  # half points of the printed value
     full, half = divmod(units, 2)
     full = min(full, width)
     half = 1 if half and full < width else 0
@@ -834,7 +837,7 @@ def results_card(metrics, backtest_metrics, ablation, color=False):
     bullets = [
         f"Call the top 10% of the LASSO list and you reach about "
         f"{round(ref['capture_10'] * pos):,} of the {pos:,} adopters.",
-        f"Same test one wave earlier ({window(train_cut - horizon)}): LASSO "
+        f"One wave earlier ({window(train_cut)} adopters): LASSO "
         f"{bt.loc['lasso', 'capture_10']:.1%} vs register lookup "
         f"{bt.loc['register_lookup', 'capture_10']:.1%}.",
     ]
@@ -843,6 +846,7 @@ def results_card(metrics, backtest_metrics, ablation, color=False):
         worst = ab.loc[ab["gap_roc_auc"].idxmin()]
         name = helpers.ABLATION_LABELS.get(worst["variant"], worst["variant"])
         name = name.removeprefix("Minus ").lower()
+        name = CARD_GROUP_NAMES.get(name, name)
         bullets.append(
             f"Biggest loss when a feature group is removed: {name} "
             f"({worst['gap_roc_auc']:+.3f} ROC AUC)."
