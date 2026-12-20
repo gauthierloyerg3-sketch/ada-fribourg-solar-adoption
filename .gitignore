@@ -32,4 +32,9 @@ env/
 *.fls
 *.fdb_latexmk
 *.toc
+*.thm
 paper/main.pdf
+
+# SIAM class (licence: not redistributed alone, see paper/README.md)
+paper/siamart*.cls
+paper/siamplain.bst

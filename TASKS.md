@@ -154,7 +154,7 @@ Status: done (draft; the author reviews and edits).
 | Choose the bootstrap resampling unit (building or municipality) | T08 (29 Nov) |
 | Manual aerial-photo check of 50 "no PV" buildings | paper data section (13 Dec) |
 | ~~Check the Python version and CPU of the Nuvolos workspace~~ dropped 2026-12-19: a Nuvolos run is no longer required (teacher) | T15 (14 Dec) |
-| Add the SIAM template to paper/ (`siamart220329.cls`, see paper/README.md; check its licence) | T14 (13 Dec) |
+| ~~Add the SIAM template to paper/~~ done 2026-12-20: Overleaf template supplied (`siamart171218.cls`, kept out of git for its licence; see paper/README.md) | T14 (13 Dec) |
 | Review and edit the paper text; check the citations | final 27 Dec |
 | ~~Reproduction test in Nuvolos~~ dropped 2026-12-19: no longer required (teacher); fresh-clone runs done in the cloud container instead | week of 14 Dec |
 | Record the 15-minute video; submit repo URL and commit SHA | 27 Dec, 23:59 Zurich |

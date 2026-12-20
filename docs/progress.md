@@ -2,6 +2,11 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-20 (official SIAM class, paper.pdf)
+- Done: author supplied the Overleaf "Template for SIAM Journals"; `main.tex` uses `siamart171218.cls` (git-ignored, licence); PDF title and author set; `paper.pdf` built with the class and committed at the root.
+- Found: the Overleaf class is byte-identical to the one used for the earlier layout previews. 17 pages: main text to p. 11, references p. 12, declaration p. 13, supplement after; no overfull lines, no undefined references.
+- Next: author's paper review, then rebuild `paper.pdf`; PR into `main` (24 Dec); recording link; submission email.
+
 ## 2026-12-19 (course-guideline check, README)
 - Done: repository checked against the course requirements and shipping guide. README cut to one page (what it does, install, run order, runtime and machine, data sources and licences, recording); run details, runtime table and CI checks moved to `docs/reproduce.md`. Figures checked: every axis labelled with units, every figure captioned in the paper. T24 and the descriptive table reviewed (PASS).
 - Found: ElCom tariffs do not require attribution (the other three sources do); README says so. Repository is already public.
