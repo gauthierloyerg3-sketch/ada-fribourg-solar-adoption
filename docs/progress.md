@@ -2,6 +2,10 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-20 (recording)
+- Done: author's recording committed as `presentation.mp4` (10 min 49 s, 23 MB, plain git, under GitHub's 50 MB warning); README links it.
+- Next: author's paper review, rebuild `paper.pdf`; PR into `main` (24 Dec); submission email with the `main` SHA.
+
 ## 2026-12-20 (run script, results card)
 - Done: `code/run_all.py` (stages 02-05 via nbconvert, progress lines, `--only`, `--open`, `--no-color`) and `report.results_card` (terminal summary from the committed metrics, backtest and ablation CSVs); tests added. Presentation only, no output changed.
 - Next: use it in the recording.

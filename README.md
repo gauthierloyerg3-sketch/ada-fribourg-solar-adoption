@@ -41,4 +41,4 @@ Swiss federal open data under the "Open use" terms: free use, with source attrib
 Declared in the paper appendix; requests are logged in `docs/ai_log.md`.
 
 ## Recording
-Link to be added before submission.
+[`presentation.mp4`](presentation.mp4) (10 min 49 s, 23 MB) at the repository root: download it from GitHub with "View raw".
