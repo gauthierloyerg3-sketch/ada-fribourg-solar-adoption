@@ -26,7 +26,7 @@ done
 Data go to `data/processed/`, figures and tables to `figures/`. Checks: `pytest` and `ruff check .`. The paper source is in `paper/` (`latexmk -pdf main.tex`).
 
 ## Runtime and machine
-Stages 02 to 05 from a fresh clone: 11 minutes on one CPU core, 8 minutes on two (Python 3.11, 15 GB memory, no GPU, no network). Nothing beyond a standard CPU workspace is needed. Measurements and what CI checks: `docs/reproduce.md`.
+Stages 02 to 05 from a fresh clone: 11 minutes on one CPU core, 8 minutes on two (Python 3.11, 15 GB memory, no GPU, no network); 6 minutes 17 seconds on the author's MacBook Air, with identical tables and metrics. Nothing beyond a standard CPU workspace is needed. Measurements and what CI checks: `docs/reproduce.md`.
 
 ## Data sources and licences
 Swiss federal open data under the "Open use" terms: free use, with source attribution required for the first three (ElCom does not require it). Versions, URLs and citations: `docs/data_sources.md`.
