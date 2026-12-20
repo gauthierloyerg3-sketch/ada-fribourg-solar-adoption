@@ -9,11 +9,13 @@ tables and constants are read here as `helpers.<name>`. Sections, in file order:
 - Results report (stage 05): `build_report` and its verdict helpers (`gap_verdict`,
   `spatial_verdict`, `hit_rate_and_lift`, `group_verdict`); builds the text of
   figures/report.md from aggregated tables only.
+- Terminal summary (`code/run_all.py`): `results_card` and its `bar` helper.
 
 Drafted with an AI assistant, see docs/ai_log.md.
 """
 
 import math
+import textwrap
 
 import helpers
 import pandas as pd
@@ -759,3 +761,103 @@ def build_report(metrics, gaps, gp_summary, segments_summary, lasso_cv, n_boot, 
         "",
     ]
     return "\n".join(L)
+
+
+# --- Terminal results card (code/run_all.py) ---------------------------------------------------
+
+CARD_MODELS = ["roof_yield", "random", "nbr_share", "register_lookup", "lasso"]
+BAR_WIDTH = 20
+
+
+def bar(share, width=BAR_WIDTH):
+    """Text bar: one full block per percentage point, a half block for a remainder >= 0.5.
+
+    `share` is a fraction (0.195 -> 19 full blocks and one half block), padded with light shade
+    to `width` characters.
+    """
+    units = int(share * 200 + 1e-9)  # half points
+    full, half = divmod(units, 2)
+    full = min(full, width)
+    half = 1 if half and full < width else 0
+    return "\u2588" * full + "\u258c" * half + "\u2591" * (width - full - half)
+
+
+def _style(text, code, color):
+    return f"\x1b[{code}m{text}\x1b[0m" if color else text
+
+
+def results_card(metrics, backtest_metrics, ablation, color=False):
+    """Plain-language summary of a run for the terminal, as one string (pure: no file access).
+
+    Inputs are the frames of figures/metrics.csv, backtest_metrics.csv and ablation.csv. Every
+    number comes from them; years come from `helpers.CUTOFFS` and `helpers.HORIZON_YEARS`.
+    `color=True` adds ANSI styling; `color=False` returns plain text. Lines stay under 80
+    characters.
+    """
+    horizon = helpers.HORIZON_YEARS
+    cut = int(helpers.CUTOFFS["test"][:4])
+    train_cut = int(helpers.CUTOFFS["train"][:4])
+
+    def window(c):
+        return f"{c + 1}-{str(c + horizon)[-2:]}"
+
+    main = metrics[(metrics["split"] == "test") & (metrics["label"] == "y")].set_index("model")
+    bt = backtest_metrics.set_index("model")
+    ref = main.loc["lasso"]
+    n, pos = int(ref["n"]), int(ref["positives"])
+    labels = {m: report_label(m) for m in CARD_MODELS}
+    width = max(len(v) for v in labels.values())
+
+    L = [
+        _style(f"WHO INSTALLS NEXT?   Fribourg \u00b7 test wave {window(cut)}", "1", color),
+        f"{n:,} homes without PV at end-{cut} \u00b7 {pos:,} installed in {window(cut)} "
+        f"({ref['base_rate']:.1%})",
+        "",
+        "Share of future adopters found in the top 10% of each list",
+    ]
+    for m in CARD_MODELS:
+        row = main.loc[m]
+        cap = float(row["capture_10"])
+        note = ""
+        if m == "roof_yield" and row["roc_auc"] < 0.5 and cap < 0.10:
+            note = "  worse than random"
+        elif m == "lasso":
+            note = f"  {cap / 0.10:.2f}\u00d7 random"
+        b = bar(cap)
+        if m == "lasso":
+            b = _style(b, "1;32", color)
+        elif m == "random":
+            b = _style(b, "2", color)
+        L.append(f"  {labels[m]:<{width}}  {b}  {cap:6.1%}{note}")
+    L += ["", "What it means"]
+
+    bullets = [
+        f"Call the top 10% of the LASSO list and you reach about "
+        f"{round(ref['capture_10'] * pos):,} of the {pos:,} adopters.",
+        f"Same test one wave earlier ({window(train_cut - horizon)}): LASSO "
+        f"{bt.loc['lasso', 'capture_10']:.1%} vs register lookup "
+        f"{bt.loc['register_lookup', 'capture_10']:.1%}.",
+    ]
+    ab = ablation[(ablation["label"] == "y") & ablation["variant"].str.startswith("minus_")]
+    if len(ab):
+        worst = ab.loc[ab["gap_roc_auc"].idxmin()]
+        name = helpers.ABLATION_LABELS.get(worst["variant"], worst["variant"])
+        name = name.removeprefix("Minus ").lower()
+        bullets.append(
+            f"Biggest loss when a feature group is removed: {name} "
+            f"({worst['gap_roc_auc']:+.3f} ROC AUC)."
+        )
+    roof = main.loc["roof_yield"]
+    if roof["roc_auc"] < 0.5:
+        bullets.append(
+            f"The best roofs are not the best leads: ranking by roof yield scores below "
+            f"random (ROC AUC {roof['roc_auc']:.2f})."
+        )
+    for text in bullets:
+        L += textwrap.wrap(text, 78, initial_indent="\u2022 ", subsequent_indent="  ")
+    return "\n".join(L)
+
+
+def report_label(model):
+    """Readable model name for the card (same table as the tables and figures)."""
+    return helpers.MODEL_LABELS.get(model, model)

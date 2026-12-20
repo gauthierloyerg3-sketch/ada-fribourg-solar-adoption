@@ -35,6 +35,8 @@ Measured on 2026-12-18 from a fresh clone, in a new Python 3.11.18 environment b
 
 On 2026-12-20 the author ran stages 02 to 05 on a MacBook Air (macOS, a new virtual environment from `requirements.txt`) in 6 minutes 17 seconds; every table, metric, report and data file was identical to the committed ones, only the figure PDFs differed in bytes.
 
+`python code/run_all.py` runs the identical `nbconvert` commands one stage after the other, prints one progress line per stage and ends with a plain-language results card built from `figures/metrics.csv`, `backtest_metrics.csv` and `ablation.csv`. `--only 05` reruns the last stage, `--open` opens two key figures, `--no-color` forces plain text. Logs go to the temporary directory (`ada_fribourg_run/`).
+
 The LASSO fits and bootstrap replicates run in parallel on all available cores (`N_JOBS` in `code/helpers.py`); results do not depend on the number of cores. CI (GitHub-hosted ubuntu runner, Python 3.11) runs install, lint, tests and stages 02 to 05 in about 5 minutes. Stage 01 takes about 15 seconds on top of the 1.5 GB download.
 
 ## What CI checks

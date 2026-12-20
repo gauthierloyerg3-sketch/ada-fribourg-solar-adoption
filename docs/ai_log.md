@@ -44,3 +44,4 @@ Log of the requests made to the AI coding assistant (Claude Code) and the files 
 | 2026-12-19 | Check against the course guidelines; README cut to one page, details moved to docs/reproduce.md; figure audit | README.md, docs/reproduce.md, docs/progress.md, docs/ai_log.md |
 | 2026-12-20 | Build the paper with the official SIAM class supplied by the author; commit paper.pdf | paper/main.tex, paper/README.md, paper.pdf, .gitignore, TASKS.md, docs/decisions.md, docs/progress.md, docs/ai_log.md |
 | 2026-12-20 | macOS run instructions; README install note for the macOS built-in Python 3.9; author's MacBook run time recorded | README.md, docs/reproduce.md, docs/ai_log.md |
+| 2026-12-20 | One-command run script with progress lines and a plain-language results card for the recorded demo | code/run_all.py, code/report.py, tests/test_report.py, README.md, docs/reproduce.md, docs/progress.md, docs/ai_log.md |

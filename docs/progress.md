@@ -2,6 +2,10 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-20 (run script, results card)
+- Done: `code/run_all.py` (stages 02-05 via nbconvert, progress lines, `--only`, `--open`, `--no-color`) and `report.results_card` (terminal summary from the committed metrics, backtest and ablation CSVs); tests added. Presentation only, no output changed.
+- Next: use it in the recording.
+
 ## 2026-12-20 (official SIAM class, paper.pdf)
 - Done: author supplied the Overleaf "Template for SIAM Journals"; `main.tex` uses `siamart171218.cls` (git-ignored, licence); PDF title and author set; `paper.pdf` built with the class and committed at the root.
 - Found: the Overleaf class is byte-identical to the one used for the earlier layout previews. 17 pages: main text to p. 11, references p. 12, declaration p. 13, supplement after; no overfull lines, no undefined references.

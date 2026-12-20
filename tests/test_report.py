@@ -6,6 +6,8 @@ its inputs, follow the fixed verdict rules and be deterministic.
 Drafted with an AI assistant, see docs/ai_log.md.
 """
 
+from pathlib import Path
+
 import helpers
 import numpy as np
 import pandas as pd
@@ -17,6 +19,7 @@ from report import (
     gap_verdict,
     hit_rate_and_lift,
     latex_escape,
+    results_card,
     spatial_verdict,
     thousands,
 )
@@ -331,3 +334,59 @@ def test_report_spatial_verdict_and_roof_yield_below_random():
 def test_report_is_deterministic():
     """The report depends only on its inputs and seed, so a re-run reproduces it byte for byte."""
     assert _report() == _report()
+
+
+FIGS = Path(__file__).resolve().parent.parent / "figures"
+
+
+def _card_inputs():
+    return (
+        pd.read_csv(FIGS / "metrics.csv"),
+        pd.read_csv(FIGS / "backtest_metrics.csv"),
+        pd.read_csv(FIGS / "ablation.csv"),
+    )
+
+
+def test_results_card_plain_text_has_the_committed_numbers():
+    metrics, bt, ab = _card_inputs()
+    card = results_card(metrics, bt, ab, color=False)
+    main = metrics[(metrics["split"] == "test") & (metrics["label"] == "y")].set_index("model")
+    bt = bt.set_index("model")
+    assert "\x1b" not in card
+    assert f"{main.loc['lasso', 'capture_10']:.1%}" in card
+    assert f"{int(main.loc['lasso', 'positives']):,}" in card
+    assert f"LASSO {bt.loc['lasso', 'capture_10']:.1%}" in card
+    assert f"register lookup {bt.loc['register_lookup', 'capture_10']:.1%}" in card
+    worst = ab[ab["variant"].str.startswith("minus_") & (ab["label"] == "y")]
+    worst = worst.loc[worst["gap_roc_auc"].idxmin()]
+    assert f"({worst['gap_roc_auc']:+.3f} ROC AUC)" in card
+    assert "worse than random" in card
+
+
+def test_results_card_color_adds_escape_codes():
+    assert "\x1b" in results_card(*_card_inputs(), color=True)
+
+
+def test_results_card_bar_blocks():
+    from report import bar
+
+    b = bar(0.195)
+    assert (b.count("\u2588"), b.count("\u258c"), len(b)) == (19, 1, 20)
+    b = bar(0.073)
+    assert (b.count("\u2588"), b.count("\u258c"), len(b)) == (7, 0, 20)
+
+
+def test_results_card_lines_are_short():
+    for line in results_card(*_card_inputs(), color=False).splitlines():
+        assert len(line) < 80
+
+
+def test_run_all_parser():
+    import run_all
+
+    args = run_all.build_parser().parse_args(["--only", "05", "--open", "--no-color"])
+    assert args.open and args.no_color
+    assert run_all.stage_list(args.only) == ["05"]
+    assert run_all.stage_list("04,02") == ["02", "04"]
+    with pytest.raises(ValueError):
+        run_all.stage_list("07")

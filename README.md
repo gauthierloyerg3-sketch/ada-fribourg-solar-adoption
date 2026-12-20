@@ -23,6 +23,8 @@ for n in 02_clean 03_features 04_model 05_figures; do
   jupyter nbconvert --to notebook --execute --output-dir /tmp/nb code/$n.ipynb
 done
 ```
+One-command alternative with progress lines and a results summary at the end: `python code/run_all.py` (`--only 05` reruns the last stage, `--open` opens two key figures).
+
 Data go to `data/processed/`, figures and tables to `figures/`. Checks: `pytest` and `ruff check .`. The paper source is in `paper/` (`latexmk -pdf main.tex`).
 
 ## Runtime and machine
