@@ -20,27 +20,22 @@ from helpers import (
     FEATURE_GROUPS,
     apply_features,
     build_pool,
-    build_report,
     capture_at_k,
     cluster_bootstrap_indices,
+    cutoff_table,
     feature_groups,
-    feature_label,
     first_pv_date,
     fit_features,
-    format_interval,
-    gap_verdict,
     grid_cell,
     grouped_cv,
     has_pv_by,
     heat_source_group,
-    hit_rate_and_lift,
-    latex_escape,
     make_label,
     neighbour_pv_share,
     pool_status,
     register_lookup_scores,
-    spatial_verdict,
 )
+from sklearn.metrics import roc_auc_score
 
 
 def test_capture_perfect_ranking_at_base_rate():
@@ -251,6 +246,79 @@ def test_neighbour_pv_dated_at_cutoff_counts_and_after_does_not():
     assert share[0] == 0.5
 
 
+def make_cutoff_inputs():
+    # Fixture: four buildings; 2 has PV exactly at T, 4 and 1 adopt after T (4 on the first day),
+    # 3 adopts only after the label window. Municipality 2 has no tariff row.
+    buildings = pd.DataFrame(
+        {
+            "egid": [1, 2, 3, 4],
+            "ggdenr": [1, 1, 2, 1],
+            "gkode": [0.0, 10.0, 5000.0, 0.0],
+            "gkodn": [0.0, 0.0, 5000.0, 10.0],
+            "gbauj": [1980.0, 1990.0, 1970.0, 1985.0],
+            **{
+                c: 1.0
+                for c in helpers.TABLE_FEATURES
+                if c not in ("suitable_area_m2", "gbaup", "gkat", "gklas")
+            },
+            "suitable_area_m2": 50.0,
+            "gbaup": 8015.0,
+            "gkat": 1020.0,
+            "gklas": 1110.0,
+        }
+    )
+    pv = pd.DataFrame(
+        {
+            "egid": [2, 4, 1, 3],
+            "start_date": pd.to_datetime(["2019-12-31", "2020-01-01", "2020-06-01", "2022-03-01"]),
+        }
+    )
+    tariffs = pd.DataFrame(
+        {"bfs_nr": [1, 1, 2], "year": [2020, 2021, 2021], "total": [20.0, 22.0, 24.0]}
+    )
+    return buildings, first_pv_date(pv), tariffs
+
+
+def test_cutoff_table_pool_label_and_columns():
+    buildings, first, tariffs = make_cutoff_inputs()
+    table = cutoff_table(buildings, first, tariffs, "2019-12-31", "bt_train")
+    # Pool: building 2 (PV dated T) is out; the others are at risk
+    assert table["egid"].tolist() == [1, 3, 4]
+    # Label window (T, T + 2 years]: 1 and 4 adopt inside it, 3 only after it
+    assert table["y"].tolist() == [1, 0, 1]
+    assert (table["cutoff"] == "2019-12-31").all() and (table["split"] == "bt_train").all()
+    assert table["y_2024"].isna().all()  # the one-year label exists for the test split only
+    assert table.columns.tolist()[:5] == ["egid", "cutoff", "split", "y", "y_2024"]
+    assert not table.duplicated("egid").any()
+
+
+def test_cutoff_table_neighbour_share_ignores_pv_after_the_cutoff():
+    """Leakage guard: building 1 sees 2 (PV dated T) and 4 (PV one day after T, not counted)."""
+    buildings, first, tariffs = make_cutoff_inputs()
+    table = cutoff_table(buildings, first, tariffs, "2019-12-31", "bt_train").set_index("egid")
+    assert table.loc[1, "nbr_n_100"] == 2
+    assert table.loc[1, "nbr_pv_share_100"] == 0.5
+    assert table.loc[4, "nbr_pv_share_100"] == 0.5  # building 4 sees 1 (not counted) and 2
+    assert table.loc[3, "nbr_n_250"] == 0 and table.loc[3, "nbr_pv_share_250"] == 0.0
+
+
+def test_cutoff_table_tariff_of_next_year_and_canton_median_fill():
+    buildings, first, tariffs = make_cutoff_inputs()
+    table = cutoff_table(buildings, first, tariffs, "2019-12-31", "bt_train").set_index("egid")
+    assert table.loc[1, "tariff_total"] == 20.0 and table.loc[1, "tariff_filled"] == 0
+    # Municipality 2 has no 2020 row: canton median of 2020 (one row, 20.0), deviation 0
+    assert table.loc[3, "tariff_total"] == 20.0 and table.loc[3, "tariff_filled"] == 1
+    assert table["tariff_dev"].tolist() == [0.0, 0.0, 0.0]
+
+
+def test_cutoff_table_one_year_label_only_for_the_test_split():
+    buildings, first, tariffs = make_cutoff_inputs()
+    table = cutoff_table(buildings, first, tariffs, "2019-12-31", "test")
+    # First year (2020): 4 (2020-01-01) and 1 (2020-06-01) adopt, 3 does not
+    assert table["y_2024"].tolist() == [1, 0, 1]
+    assert str(table["y_2024"].dtype) == "Int64"
+
+
 def make_model_table(n=1200, seed=0):
     """Small synthetic model table with the columns the feature builder reads."""
     rng = np.random.default_rng(seed)
@@ -453,26 +521,6 @@ def test_grid_cell_floors_to_the_cell_corner():
     assert list(cx) == [2575000.0, 2575000.0] and list(cy) == [1180000.0, 1180000.0]
 
 
-def test_feature_label_names_levels_from_the_register_code_lists():
-    assert feature_label("gklas_1122") == "Three or more dwellings (gklas 1122)"
-    assert feature_label("gkat_1040") == "Partly residential (gkat 1040)"
-    assert feature_label("gbaup_8011") == "Built before 1919 (gbaup 8011)"
-    assert feature_label("gbaup_8012") == "Built 1919 to 1945 (gbaup 8012)"
-    assert feature_label("yield_d3") == "Roof yield, train decile 3"
-    assert feature_label("best_class_5") == "Best roof class 5"
-    assert feature_label("heat_source_heat_pump") == "Heating source: heat pump"
-    assert feature_label("tariff_dev") == "Tariff minus canton median"
-    # Unknown names come back unchanged, so a missing label is visible
-    assert feature_label("gbaup_9999") == "gbaup_9999"
-
-
-def test_format_interval_and_latex_escape():
-    assert format_interval(0.19453, 0.17922, 0.2142) == "0.195 [0.179, 0.214]"
-    assert format_interval(0.05) == "0.050"
-    assert format_interval(0.5, np.nan, np.nan) == "0.500"
-    assert latex_escape("a_b & 5%") == "a\\_b \\& 5\\%"
-
-
 # --- Register lookup baseline and feature groups ---
 
 
@@ -585,273 +633,70 @@ def test_ablation_variants_are_the_declared_group_sets():
     assert helpers.ablation_columns(columns, "register") == [c for c in columns if c in register]
 
 
-# --- Results report: build_report on synthetic metric, gap, GP, segment and CV frames ---
-
-REPORT_HEADINGS = [
-    "## What was run",
-    "## Headline results",
-    "## How to read the metrics",
-    "## What the numbers say",
-    "## Robustness, 2024 only",
-    "## Heating sensitivity",
-    "## Spatial structure left (Gaussian process)",
-    "## Segments",
-    "## LASSO penalty",
-    "## Limits",
-    "## Conclusion",
-    "## Where things are",
-]
+def _synthetic_lasso_data(n=300, p=6, n_groups=10):
+    rng = np.random.default_rng(1)
+    x = rng.normal(size=(n, p))
+    y = (x[:, 0] + 0.5 * rng.normal(size=n) > 0.8).astype(int)
+    groups = rng.integers(0, n_groups, size=n)
+    return x, y, groups
 
 
-def _metric_rows():
-    n, pos = 1000, 100
-    auc = {"random": 0.5, "roof_yield": 0.45, "nbr_share": 0.6, "lasso": 0.7, "mlp": 0.7}
+def test_lasso_cv_same_for_one_and_two_workers():
+    """The parallel CV table does not depend on the number of workers and matches a serial loop."""
+    x, y, groups = _synthetic_lasso_data()
+    folds = grouped_cv(groups, n_splits=5)
+    c_grid = np.logspace(-2, 0, 4)
+    one = helpers.lasso_cv(x, y, folds, c_grid, n_jobs=1)
+    two = helpers.lasso_cv(x, y, folds, c_grid, n_jobs=2)
+    pd.testing.assert_frame_equal(one, two, check_exact=True)
+    assert list(one.columns) == ["C", "mean_auc", "se_auc", "mean_nonzero"]
+    assert np.array_equal(one["C"].to_numpy(), c_grid)
     rows = []
-    for split, label in [("train", "y"), ("test", "y"), ("test", "y_2024")]:
-        for model, a in auc.items():
-            row = {
-                "model": model, "split": split, "label": label, "n": n, "positives": pos,
-                "base_rate": 0.1, "capture_5": 0.05 + (a - 0.5) / 2, "capture_10": 0.1 + (a - 0.5),
-                "roc_auc": a, "avg_precision": 0.1 + (a - 0.5) / 2,
-            }  # fmt: skip
-            for m in ["capture_5", "capture_10", "roc_auc", "avg_precision"]:
-                known = split == "test" and model != "random"
-                row[f"{m}_lo"] = row[m] - 0.02 if known else np.nan
-                row[f"{m}_hi"] = row[m] + 0.02 if known else np.nan
-            rows.append(row)
-    return pd.DataFrame(rows)
+    for c in c_grid:  # the serial loop of the notebook before parallelisation
+        aucs, nonzero = [], []
+        for fit, val in folds:
+            m = helpers.fit_lasso(x[fit], y[fit], c)
+            aucs.append(roc_auc_score(y[val], m.decision_function(x[val])))
+            nonzero.append(int((m.coef_ != 0).sum()))
+        rows.append(
+            {
+                "C": c,
+                "mean_auc": np.mean(aucs),
+                "se_auc": np.std(aucs, ddof=1) / np.sqrt(len(aucs)),
+                "mean_nonzero": np.mean(nonzero),
+            }
+        )
+    pd.testing.assert_frame_equal(one, pd.DataFrame(rows), check_exact=True)
 
 
-def _gap_frame(lasso_vs_nbr=(0.1, 0.05, 0.15), mlp_vs_lasso=(0.0, -0.01, 0.01)):
-    rows = []
-    for label in ["y", "y_2024"]:
-        for pair, (point, lo, hi) in {
-            "lasso minus nbr_share": lasso_vs_nbr,
-            "lasso minus roof_yield": (0.2, 0.15, 0.25),
-            "nbr_share minus roof_yield": (0.1, 0.05, 0.15),
-            "mlp minus lasso": mlp_vs_lasso,
-        }.items():
-            for metric in ["capture_10", "roc_auc"]:
-                row = {"label": label, "pair": pair, "metric": metric}
-                rows.append(row | {"point": point, "lo": lo, "hi": hi})
-    return pd.DataFrame(rows)
+def test_fit_lasso_many_keeps_input_order():
+    x, y, _ = _synthetic_lasso_data()
+    specs = [(x, y, 0.5), (x[:, :3], y, 0.05), (x, y, 0.01)]
+    models = helpers.fit_lasso_many(specs, n_jobs=2)
+    assert len(models) == len(specs)
+    for model, (xi, yi, c) in zip(models, specs, strict=True):
+        serial = helpers.fit_lasso(xi, yi, c)
+        assert model.C == c
+        assert np.array_equal(model.coef_, serial.coef_)
+        assert np.array_equal(model.intercept_, serial.intercept_)
 
 
-def _report(gaps=None, p_test=0.4, ablation=None):
-    gp = pd.DataFrame(
-        {
-            "split": ["test", "train"], "cell_size_m": [500, 500], "cells_kept": [10, 12],
-            "log_ml_diff": [0.5, 9.0], "neighbour_corr": [0.01, 0.2],
-            "neighbour_corr_p": [p_test, 0.001],
-        }
-    )  # fmt: skip
-    seg = pd.DataFrame(
-        {
-            "segment": [1, 2], "train_n": [600, 400], "train_rate": [0.12, 0.05],
-            "test_n": [550, 450], "test_rate": [0.11, 0.06],
-        }
-    )  # fmt: skip
-    cv = pd.DataFrame(
-        {"C": [0.01, 0.1, 1.0], "mean_auc": [0.66, 0.68, 0.67], "se_auc": [0.01] * 3}
-    )  # fmt: skip
-    return build_report(
-        _metric_rows(), _gap_frame() if gaps is None else gaps, gp, seg, cv, n_boot=50, seed=3,
-        ablation=ablation,
-    )  # fmt: skip
+def _two_metrics(y, score):
+    return {"capture_10": capture_at_k(y, score, 0.10), "roc_auc": roc_auc_score(y, score)}
 
 
-def test_gap_verdict_three_cases():
-    """A model beats another only if the whole bootstrap interval of the gap is above 0."""
-    assert gap_verdict(0.01, 0.05) == "beats"
-    assert gap_verdict(-0.05, -0.01) == "is below"
-    assert gap_verdict(-0.01, 0.05) == "no detectable difference"
-    assert gap_verdict(0.0, 0.05) == "no detectable difference"  # boundary is not a win
-
-
-def test_spatial_verdict_threshold():
-    assert spatial_verdict(0.05) == "no detectable spatial structure"
-    assert spatial_verdict(0.049) == "detectable"
-
-
-def test_hit_rate_and_lift():
-    hit, lift = hit_rate_and_lift(0.2, 100, 1000, 0.1)
-    assert hit == pytest.approx(0.2) and lift == pytest.approx(2.0)
-
-
-def test_report_has_headings_in_order_and_takes_numbers_from_inputs():
-    text = _report()
-    positions = [text.index(h) for h in REPORT_HEADINGS]
-    assert positions == sorted(positions)
-    assert text.endswith("\n") and not text.endswith("\n\n")
-    assert "1,000 buildings" in text and "B = 50, seed 3" in text
-    assert "Chosen C = 0.1 " in text and "inside the grid" in text
-    assert "\u2014" not in text  # no em dash
-
-
-def _conclusion_of(text):
-    return text.split("## Conclusion")[1]
-
-
-def test_report_conclusion_depends_on_the_verdicts():
-    beats = _conclusion_of(_report())
-    flat = _conclusion_of(_report(gaps=_gap_frame(lasso_vs_nbr=(0.01, -0.03, 0.05))))
-    assert "beats Roof yield and Neighbour PV share on capture at 10% and ROC AUC" in beats
-    assert "no detectable" not in beats.split("\n")[2]  # first item
-    assert "beats Roof yield on capture at 10% and ROC AUC" in flat
-    assert (
-        "shows no detectable difference from Neighbour PV share on capture at 10% and ROC AUC"
-        in flat
-    )
-    assert beats != flat
-
-
-def test_report_says_when_a_model_loses_and_when_it_beats_nothing():
-    lose = _report(gaps=_gap_frame(mlp_vs_lasso=(-0.05, -0.08, -0.02)))
-    assert "Neural net (16) is below LASSO" in lose
-    assert "extra capacity costs ranking quality" in lose
-    losing = _gap_frame(lasso_vs_nbr=(-0.1, -0.15, -0.05))
-    losing.loc[losing["pair"] == "lasso minus roof_yield", ["point", "lo", "hi"]] = (
-        -0.1,
-        -0.15,
-        -0.05,
-    )
-    first = _conclusion_of(_report(gaps=losing)).split("\n")[2]
-    assert "is below Roof yield and Neighbour PV share on capture at 10% and ROC AUC" in first
-    assert "beats" not in first
-
-
-def _three_baseline_gaps(lookup_capture, lookup_auc, lasso_vs_roof=(0.2, 0.15, 0.25)):
-    gaps = _gap_frame()
-    gaps.loc[gaps["pair"] == "lasso minus roof_yield", ["point", "lo", "hi"]] = lasso_vs_roof
-    extra = []
-    for label in ["y", "y_2024"]:
-        for metric, (point, lo, hi) in [("capture_10", lookup_capture), ("roc_auc", lookup_auc)]:
-            extra.append(
-                {"label": label, "pair": "lasso minus register_lookup", "metric": metric,
-                 "point": point, "lo": lo, "hi": hi}
-            )  # fmt: skip
-    return pd.concat([gaps, pd.DataFrame(extra)], ignore_index=True)
-
-
-def test_report_conclusion_with_three_baselines_and_mixed_verdicts():
-    """Baselines with one verdict on the same metrics are grouped; a split one is spelled out."""
-    gaps = _three_baseline_gaps((0.003, -0.02, 0.02), (0.017, 0.01, 0.024))
-    first = _conclusion_of(_report(gaps=gaps)).split("\n")[2]
-    assert first == (
-        "- Against the baselines, the LASSO beats Roof yield and Neighbour PV share on capture "
-        "at 10% and ROC AUC; beats Register lookup on ROC AUC; shows no detectable difference "
-        "from Register lookup on capture at 10% (paired 95% intervals)."
-    )
-    # A baseline the LASSO is below on one metric
-    gaps = _three_baseline_gaps((-0.05, -0.08, -0.02), (0.017, 0.01, 0.024))
-    first = _conclusion_of(_report(gaps=gaps)).split("\n")[2]
-    assert "is below Register lookup on capture at 10%" in first
-    assert "beats Roof yield and Neighbour PV share on capture at 10% and ROC AUC" in first
-
-
-def test_report_conclusion_makes_no_claim_without_gap_rows():
-    """Only the gap rows present are used: no empty clause, no baseline without a row."""
-    gaps = _gap_frame()
-    only_roof_auc = gaps[(gaps["pair"] == "lasso minus roof_yield") & (gaps["metric"] == "roc_auc")]
-    text = _conclusion_of(_report(gaps=only_roof_auc))
-    first = text.split("\n")[2]
-    assert first == (
-        "- Against the baselines, the LASSO beats Roof yield on ROC AUC (paired 95% intervals)."
-    )
-    assert "Neighbour" not in first and "Register" not in first
-    # No baseline row at all: no sentence on the baselines (and no leftover fragment)
-    none = _gap_frame().query("pair == 'mlp minus lasso'")
-    text = _conclusion_of(_report(gaps=none))
-    assert "Against the baselines" not in text
-    assert text.strip().startswith("- In the top 10% of the LASSO ranking")
-
-
-def _ablation_frame(drop_gaps=None, with_gaps=True):
-    """Ablation rows (label y) as in figures/ablation.csv; `drop_gaps` maps minus_* to
-    (ROC AUC gap, lo, hi)."""
-    drop_gaps = drop_gaps or {
-        "minus_period": (-0.032, -0.038, -0.026),
-        "minus_type": (-0.015, -0.019, -0.011),
-        "minus_roof": (-0.001, -0.003, 0.001),
-        "minus_neighbours": (0.004, 0.001, 0.007),
-    }
-    rows = []
-    for variant in ["lasso", "register_lookup", *ABLATION_VARIANTS]:
-        gap = drop_gaps.get(variant, (-0.01, -0.02, 0.0)) if variant != "lasso" else None
-        row = {
-            "variant": variant, "label": "y", "groups": "type+period", "n_features": 10,
-            "roc_auc": 0.65, "capture_10": 0.19,
-        }  # fmt: skip
-        for metric, scale in [("roc_auc", 1.0), ("capture_10", 2.0)]:
-            for suffix, i in [("", 0), ("_lo", 1), ("_hi", 2)]:
-                row[f"gap_{metric}{suffix}"] = (
-                    np.nan if gap is None or not with_gaps else gap[i] * scale
-                )
-        rows.append(row)
-    return pd.DataFrame(rows)
-
-
-def test_report_ablation_section_present_or_absent():
-    plain = _report()
-    assert "## Which feature groups carry the ranking" not in plain
-    text = _report(ablation=_ablation_frame())
-    heading = "## Which feature groups carry the ranking"
-    assert text.index("## What the numbers say") < text.index(heading) < text.index("## Robustness")
-    section = text.split(heading)[1].split("## Robustness")[0]
-    assert "| Minus period | type+period".replace("+", ", ") in section
-    # One bullet per drop-one variant, with the verdict from the interval
-    bullets = [x for x in section.splitlines() if x.startswith("- Without ")]
-    assert len(bullets) == 4
-    assert "the group adds to the ranking" in bullets[0]
-    assert "no detectable contribution" in bullets[2]
-    assert "removing it improves the ranking" in bullets[3]
-    # Sections without an ablation frame are the same as before
-    assert text.count("## ") == plain.count("## ") + 1
-
-
-def test_report_ablation_sentence_in_the_conclusion():
-    text = _conclusion_of(_report(ablation=_ablation_frame()))
-    sentence = next(x for x in text.splitlines() if x.startswith("- Among the feature groups"))
-    assert sentence == (
-        "- Among the feature groups refitted, removing the period group lowers ROC AUC most "
-        "(gap -0.032 [-0.038, -0.026]); the roof group shows no detectable contribution; "
-        "removing the neighbours group improves it."
-    )
-    # Several groups without a detectable contribution: plural agreement
-    flat = _ablation_frame(
-        {"minus_period": (-0.03, -0.04, -0.02), "minus_roof": (0.0, -0.01, 0.01),
-         "minus_type": (-0.001, -0.01, 0.01), "minus_neighbours": (0.0, -0.01, 0.01)}
-    )  # fmt: skip
-    text = _conclusion_of(_report(ablation=flat))
-    assert "the type, roof and neighbours groups show no detectable contribution" in text
-    # No removal lowers ROC AUC: said so, nothing else claimed
-    up = _ablation_frame({v: (0.01, 0.005, 0.015) for v in ABLATION_VARIANTS if v[0] == "m"})
-    text = _conclusion_of(_report(ablation=up))
-    assert "no removal lowers ROC AUC; removing the period, type, roof and neighbours" in text
-
-
-def test_report_ablation_missing_gap_rows_do_not_garble_the_text():
-    text = _report(ablation=_ablation_frame(with_gaps=False))
-    assert "nan" not in text.lower().replace("financial", "")
-    assert "- Among the feature groups" not in text
-    assert "- Without " not in text
-    section = text.split("## Which feature groups carry the ranking")[1].split("## Robustness")[0]
-    assert "| Minus roof |" in section and "| - | - |" in section
-    # One drop-one variant with gaps, the others without: only that one is described
-    part = _ablation_frame({"minus_roof": (-0.01, -0.02, -0.005)})
-    part.loc[part["variant"].isin(["minus_period", "minus_type", "minus_neighbours"]),
-             [c for c in part.columns if c.startswith("gap_")]] = np.nan  # fmt: skip
-    text = _report(ablation=part)
-    assert text.count("- Without ") == 1 and "- Without roof:" in text
-    assert "removing the roof group lowers ROC AUC most" in text
-
-
-def test_report_spatial_verdict_and_roof_yield_below_random():
-    assert "No detectable spatial structure" in _report(p_test=0.4).split("## Conclusion")[1]
-    assert "Spatial structure is detectable" in _report(p_test=0.01).split("## Conclusion")[1]
-    assert "roof-yield baseline is below random" in _report()
-
-
-def test_report_is_deterministic():
-    """The report depends only on its inputs and seed, so a re-run reproduces it byte for byte."""
-    assert _report() == _report()
+def test_bootstrap_metrics_equals_serial_loop():
+    rng = np.random.default_rng(2)
+    n = 400
+    groups = rng.integers(0, 25, size=n)
+    y = (rng.random(n) < 0.15).astype(int)
+    score = y * 0.5 + rng.random(n)
+    reps = cluster_bootstrap_indices(groups, 23, seed=0)
+    names = ["capture_10", "roc_auc"]
+    values = [_two_metrics(y[idx], score[idx]) for idx in reps]
+    serial = {m: np.array([v[m] for v in values]) for m in names}
+    for n_jobs in (1, 2):
+        got = helpers.bootstrap_metrics(y, score, reps, _two_metrics, names, n_jobs=n_jobs)
+        assert list(got) == names
+        for m in names:
+            assert np.array_equal(got[m], serial[m])

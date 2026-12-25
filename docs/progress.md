@@ -2,6 +2,64 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-25 (merge into main)
+- Done: SPEC AI line names the paper text; 2026-11-13 paper decision marked as replaced by 2026-12-18. Branch merged into `main` by PR after CI and reviewer PASS; fresh-clone check of `main`.
+- Next: author's final edits, then the submission email with the `main` SHA.
+
+## 2026-12-20 (recording)
+- Done: author's recording committed as `presentation.mp4` (10 min 49 s, 23 MB, plain git, under GitHub's 50 MB warning); README links it.
+- Next: author's paper review, rebuild `paper.pdf`; PR into `main` (24 Dec); submission email with the `main` SHA.
+
+## 2026-12-20 (run script, results card)
+- Done: `code/run_all.py` (stages 02-05 via nbconvert, progress lines, `--only`, `--open`, `--no-color`) and `report.results_card` (terminal summary from the committed metrics, backtest and ablation CSVs); tests added. Presentation only, no output changed.
+- Next: use it in the recording.
+
+## 2026-12-20 (official SIAM class, paper.pdf)
+- Done: author supplied the Overleaf "Template for SIAM Journals"; `main.tex` uses `siamart171218.cls` (git-ignored, licence); PDF title and author set; `paper.pdf` built with the class and committed at the root.
+- Found: the Overleaf class is byte-identical to the one used for the earlier layout previews. 17 pages: main text to p. 11, references p. 12, declaration p. 13, supplement after; no overfull lines, no undefined references.
+- Next: author's paper review, then rebuild `paper.pdf`; PR into `main` (24 Dec); recording link; submission email.
+
+## 2026-12-19 (course-guideline check, README)
+- Done: repository checked against the course requirements and shipping guide. README cut to one page (what it does, install, run order, runtime and machine, data sources and licences, recording); run details, runtime table and CI checks moved to `docs/reproduce.md`. Figures checked: every axis labelled with units, every figure captioned in the paper. T24 and the descriptive table reviewed (PASS).
+- Found: ElCom tariffs do not require attribution (the other three sources do); README says so. Repository is already public.
+- Next: official SIAM class from the author, paper review, PR into `main`, `paper.pdf` at the root, recording link, submission email.
+
+## 2026-12-19 (T24: code structure)
+- Done: presentation code moved from `helpers.py` to the new `code/report.py` (`feature_label`, `latex_escape`, `format_interval`, `gap_verdict`, `spatial_verdict`, `hit_rate_and_lift`, `group_verdict`, `build_report` and its private helpers, `REPORT_*`, `SPATIAL_P_THRESHOLD`); one `report.thousands(value)` (number or formatted string) replaces the two local definitions in 05 and the `replace(",", "{,}")` calls in 03; tests split into `tests/test_report.py` (+2 for `thousands`, 132 in total); ruff `target-version` py311; docs and the test count in `paper/main.tex` updated.
+- Found: pure refactor, stages 03 to 05 re-run on fresh kernels give byte-identical data and figure files. The 05 variable `report` (run text) was renamed `report_text` so it no longer shadows the module. Label tables (`MODEL_LABELS`, register code lists) stay in `helpers.py`.
+- Next: T16 (final freeze).
+
+## 2026-12-19 (descriptive-statistics table)
+- Done: `figures/table_descriptive.tex` (05): mean, median, share missing of 12 numeric features on both pools, train means for adopters and non-adopters; Data set section of the paper cites it (Table tab:descriptive). Stage 05 only re-run; every other output byte-identical (PDFs restored).
+- Found: adopters have fewer dwellings (1.49 against 2.25) and more neighbour PV within 250 m (13.2% against 10.9%); tariff 21.06 to 32.16 Rp./kWh between cut-offs; missing values: `ganzwhg` 0.3%, `garea` and `gastw` under 0.05%, the rest none; tariff filled with the canton median for 2.0% (train) and 1.5% (test). Missing-share columns dropped from the table (almost all zero) and stated in the caption instead.
+- Open: none for this task.
+
+## 2026-12-18 (T25: runtime)
+- Done: `helpers.fit_lasso`, `lasso_cv` (one joblib task per C x fold), `fit_lasso_many`, `bootstrap_metrics` (replicates drawn once in the parent, reassembled in order), `N_JOBS = -1`; used for every LASSO CV, refit and heating fit in 04 and the three bootstrap loops in 05; joblib pinned. 41 non-PDF outputs byte-identical; pytest 130 passed; reviewer PASS.
+- Found: 4 cores: 04 from 486 s to 266 s, 05 from 185 s to 64 s. Before T25, a fresh-clone run on 2 cores (Python 3.11, no network) took 12 min 55 s and reproduced every checked output.
+- Timed fresh-clone runs after T25 (Python 3.11.18, no network, pinned cores): 1 core 10 min 55 s, 2 cores 7 min 57 s; every checked output reproduced. README and paper updated.
+- Open: heating-renewal sensitivity run awaits the author's decision; Nuvolos run by the author.
+
+## 2026-12-18 (paper pass 1: backtest, literature, disclosures, shorter supplement)
+- Done: backtest in abstract, introduction, method, results (Table tab:backtest moved to the main text) and conclusion; five literature additions found by web search (Walch 2020, Baranzini et al. 2017, Barton-Henry et al. 2021, Dong et al. 2023, Martinez-Alcaraz et al. 2025), to be checked by the author; unsourced claims removed or sourced; lookup prototype and MLP stopping-rule change disclosed; label noise and fixed new-build year added to the limits; supplement shortened (full gap table and 44-row coefficient table left in figures/, two figures side by side).
+- Found: SIAM layout (2017 class, scratch build) 16 pages: main text to page 10, references page 11, supplement 4 pages; no overfull lines.
+- Open: descriptive-statistics table; runtime sentence after the simulated Nuvolos run; T24; official SIAM bundle from the author.
+
+## 2026-12-18 (T23: second out-of-time backtest)
+- Done: `helpers.cutoff_table` (the stage 03 loop body, now shared) builds the pool at 2019-12-31 (label 2020-21, `backtest_table.parquet`); 04 fits the baselines, the LASSO (same grid, grouped CV on the 2019 pool only, C = 0.00774, 30 of 51 non-zero) and the seven feature-group refits on it and scores the 2021 pool (`backtest_scores.parquet`, `backtest_cv.csv`); 05 writes `backtest_metrics.csv`, `backtest_gaps.csv`, `table_backtest.tex` (same cluster bootstrap). Every pre-existing output byte-identical. pytest 127 passed, ruff clean, reviewer PASS; metrics recounted from the saved scores.
+- Found: fit pool 59,000 (base rate 4.1%), scored pool 56,572 (8.6%). LASSO capture at 10% 0.197, ROC AUC 0.677; register lookup 0.167 / 0.657; roof yield 0.062 / 0.470 (below random again). LASSO minus lookup: capture +0.030 [0.014, 0.044], ROC AUC +0.021 [0.015, 0.026], so the capture tie of the main test does not replicate; period is again the group that matters most (ROC AUC -0.032). The backtest adds about 3.3 min to stage 04.
+- Open: paper text (backtest wording, literature, descriptive table, shorter supplement); T24 code structure; simulated Nuvolos run under way.
+
+## 2026-12-18 (T22: quick fixes)
+- Done: empty Description column removed from `table_segments.tex` (05, cell 12; segments named in the caption); 21 references checked online, two corrected (Platt: book year 2000, unverified page range dropped; Rode and Weber: claim limited to "highly localised"). Stage 05 re-run: `metrics.csv`, `report.md`, `ablation.csv` byte-identical; figure PDFs differed in bytes only and were restored.
+- Found: nothing else to fix without changing numbers.
+- Open: T23 second out-of-time backtest (approved); T16 freeze after the author's review.
+
+## 2026-12-18 (T21: paper text)
+- Done: full text of `paper/main.tex` (abstract, seven sections, references, declaration of tools), real captions for all floats; figures at their designed size (one-column 0.55, maps 0.8 of the text width), main-text floats `[!tbp]`; `ENFORCE_NO_PROSE = False`; README, SPEC, CLAUDE.md, paper README and test docstrings reworded to match; deadline moved to 2026-12-27.
+- Found: article-class build is 19 pages: main text pages 1 to 11, references 11 to 12, appendix from page 12. Every number in the text was checked against `figures/` (metrics, gaps, ablation, GP summary, segments, tables) or recomputed from `model_table.parquet` (yield deciles, neighbour quintiles, mean neighbour share, tariff fill share). The segment table's description column is empty (written by 05); the caption names the segments instead.
+- Open: author review of the text and of the 21 references; page count with the SIAM class; designed companion report (next task).
+
 ## 2026-12-10 (T20: paper float plan)
 - Done: main text reduced to 7 floats, the other floats moved to the appendix section "Supplementary tables and figures" (`paper/main.tex`); new `figures/table_model_gaps_main.tex` (label `y`, four pairs, same cell strings as the full table); gap tables print readable model names; `gp_residual_map.pdf` and `map_adoption.pdf` redrawn 5.0 in wide at STYLE font sizes; top-25 LASSO table excused in `NOT_IN_PAPER`; one new test; `table_ablation.tex` without the feature column (two-level header, groups in notes under the table) so it prints at about 8 pt instead of 5 pt at text width. Stage 05 run twice: byte-identical, `metrics.csv` and `report.md` unchanged.
 - Found: the feature-group table, scaled to the text width, printed at about 5 pt (fixed above). Article-class build is 12 pages (main-text floats pages 1 to 5, appendix pages 6 to 12), no `Float too large`, no `Overfull`; the full LASSO table needed `\scriptsize` to fit its page. Stage 05 takes about 3 minutes.

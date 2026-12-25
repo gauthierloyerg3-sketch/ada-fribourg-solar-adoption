@@ -15,10 +15,10 @@ The approved proposal belongs in docs/proposal.md and is not in the repo yet. Do
 
 # Architecture
 - Five stages, one file each: code/01_get_data.py, 02_clean.ipynb, 03_features.ipynb, 04_model.ipynb, 05_figures.ipynb. Each stage reads only what the previous one saved. Only stage 01 touches the network.
-- Shared logic lives in code/helpers.py and is unit-tested in tests/.
+- Shared logic lives in code/helpers.py (data, features, models) and code/report.py (tables, report text); both are unit-tested in tests/.
 - `code/` is not a Python package (the name clashes with the standard-library module `code`): never add `__init__.py` there; import with `import helpers` (pytest gets the path from pyproject.toml).
 - data/raw/ is git-ignored; data/processed/ (Parquet extracts) and figures/ are committed.
-- paper/ will hold the SIAM LaTeX source. Gauthier writes the text; AI sessions only wire figures and tables in and check numbers against code output.
+- paper/ holds the SIAM LaTeX source. AI sessions may draft and edit the text at Gauthier's request; every number must match code output.
 
 # Workflow
 - One task = one branch = one PR into main. Never push to main directly.
@@ -56,13 +56,13 @@ Before every task, write: Task: X -> model: Y, effort: Z, because ...
 - No caches, checkpoints, virtual environments or editor settings in git. `.claude/` and `.github/` are project configuration: committed, and declared in the paper appendix.
 - Code not written by Gauthier (forums, repos, blogs): a comment with source and licence where it appears, and listed in the paper appendix. Code from other students of this course or previous years: never.
 - Code drafted by an AI assistant: say so in a comment or the appendix, with what was asked.
-- Must also run in the course's Nuvolos workspace (modest CPU, no GPU): no long grid searches, keep models small.
+- Must run from a fresh clone on a modest CPU (no GPU) in under 15 minutes: no long grid searches, keep models small. (A Nuvolos run is no longer required, see docs/decisions.md.)
 - Never rewrite git history (no force-push, no rebase of pushed commits). The graded commit must be on `main`.
 - Paper outputs are aggregated (grid-cell or municipality maps, metrics, segments): no per-building results in the paper or in figures. Building-level extracts in data/processed/ are committed (open federal data).
 - Nothing about any employer or private client data belongs in this repo.
 
 # Deadlines
-Submission: Sunday 2026-12-20, 23:59 Zurich time. Late = zero.
+Submission: Sunday 2026-12-27, 23:59 Zurich time. Late = zero.
 - `paper.pdf`: SIAM article template, about 10 pages (at least 8 excluding references). Sections in order: Abstract, Introduction, Research question and literature, Methodology, Data set (source and cleaning), Implementation, Results, Conclusion, Appendix (declaration of tools).
 - Recording of about 15 minutes (file or link in README).
 - README: what it does, install, run order, runtime and machine, data sources and licences.
@@ -73,8 +73,9 @@ Submission: Sunday 2026-12-20, 23:59 Zurich time. Late = zero.
 | Sun 29 Nov | Baselines + LASSO, first results |
 | Sun 6 Dec | Neural net + GP on residuals |
 | Sun 13 Dec | PCA + k-means, all figures, paper draft |
-| Week of 14 Dec | Reproduction test in Nuvolos (fresh clone, follow README) |
-| Sun 20 Dec | Recording, README, submit repo URL + commit SHA |
+| Week of 14 Dec | Reproduction test (fresh clone, follow README): done 18 Dec |
+| Sun 20 Dec | Paper draft complete |
+| Sun 27 Dec | Recording, README, submit repo URL + commit SHA |
 
 Cut order if late: neural net first, then k-means. Never the baselines or the out-of-time test.
 

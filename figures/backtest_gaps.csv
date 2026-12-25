@@ -1,0 +1,21 @@
+pair,metric,point,lo,hi
+lasso minus register_lookup,capture_10,0.029709,0.014257,0.043552
+lasso minus register_lookup,roc_auc,0.020508,0.014752,0.026125
+lasso minus nbr_share,capture_10,0.053229,0.040719,0.06555
+lasso minus nbr_share,roc_auc,0.086457,0.075852,0.097889
+lasso minus roof_yield,capture_10,0.134929,0.116618,0.154362
+lasso minus roof_yield,roc_auc,0.207779,0.18676,0.228352
+register minus lasso,capture_10,-0.00949,-0.019751,0.001269
+register minus lasso,roc_auc,-0.007197,-0.00959,-0.004607
+register_roof minus lasso,capture_10,-0.00392,-0.012473,0.005598
+register_roof minus lasso,roc_auc,-0.004219,-0.006317,-0.001966
+register_roof_nbr minus lasso,capture_10,0.000206,-0.001572,0.002701
+register_roof_nbr minus lasso,roc_auc,-3.4e-05,-0.000249,0.000105
+minus_period minus lasso,capture_10,-0.027233,-0.036549,-0.015088
+minus_period minus lasso,roc_auc,-0.031966,-0.03825,-0.025769
+minus_type minus lasso,capture_10,-0.002682,-0.011773,0.005937
+minus_type minus lasso,roc_auc,-0.024138,-0.028591,-0.019385
+minus_roof minus lasso,capture_10,-0.000413,-0.00505,0.009411
+minus_roof minus lasso,roc_auc,-0.001918,-0.003502,-0.000311
+minus_neighbours minus lasso,capture_10,-0.005777,-0.012959,0.003088
+minus_neighbours minus lasso,roc_auc,-0.004173,-0.006357,-0.001797

@@ -31,7 +31,12 @@ Rules for every task (not repeated below):
 | T14 | Wire figures into paper/ and check them in CI | done | T13, author adds SIAM template | sonnet, medium | 13 Dec | no |
 | T15 | Reproducibility: pin, Python version, README | done | T14, author checks Nuvolos | sonnet, medium | week of 14 Dec | no |
 | T17 | Generated results report (`figures/report.md`) | done | T13 | sonnet, medium | none | yes |
-| T16 | Final freeze: executed notebooks, number check | todo | T15, author's paper draft | haiku, low | 20 Dec | no |
+| T21 | Paper text: all sections, captions, references, declaration | done | T20 | opus, high | 20 Dec | no |
+| T22 | Quick fixes: segments table column, reference check | done | T21 | sonnet, medium | 20 Dec | no |
+| T23 | Second out-of-time backtest (fit 2020-21, test 2022-23) | done | T22 | opus, high | 27 Dec | no |
+| T25 | Runtime: parallel LASSO fits and bootstrap replicates (joblib), outputs byte-identical | done | T23 | sonnet, medium | 27 Dec | no |
+| T24 | Code structure: report writer to `code/report.py`, model helpers tested, one `thousands`, ruff target 3.11 | done | T23 | sonnet, medium | 27 Dec | no |
+| T16 | Final freeze: executed notebooks, number check | todo | T15, T21 reviewed by the author | haiku, low | 27 Dec | no |
 | T18 | Submission cleanup: documentation, code comments, notebooks, tests | done | none | sonnet, medium | 20 Dec | no |
 | T19 | Register lookup baseline and feature-group refits | done | T13 | sonnet, medium | none | no |
 | T20 | Paper float plan: main text and supplementary appendix | done | T19 | sonnet, medium | 13 Dec | no |
@@ -135,6 +140,11 @@ Files: code/05_figures.ipynb (readable model names in the gap tables, `table_mod
 Acceptance: `metrics.csv`, `report.md` and all other tables and figures byte-identical; second run of 05 byte-identical; `pytest` and `ruff check .` pass; `main.tex` compiles with no `Float too large` warning; `ENFORCE_NO_PROSE` unchanged.
 Status: done.
 
+**T21 Paper text.** Goal: the full text of `paper/main.tex` (abstract to declaration of tools), real captions, references, main text near 10 pages.
+Files: paper/main.tex, paper/README.md, tests/test_paper.py (`ENFORCE_NO_PROSE = False`).
+Acceptance: compiles with no undefined reference or citation; every number in the text traced to `figures/` or `data/processed/`; `pytest` and `ruff check .` pass.
+Status: done (draft; the author reviews and edits).
+
 ## Author tasks (not delegated to the AI assistant)
 
 | What | Blocks |
@@ -143,11 +153,11 @@ Status: done.
 | Write to the TA: `.claude/` and CI files in the graded repo, residential-only population, heating out of the main model | T09 (6 Dec) |
 | Choose the bootstrap resampling unit (building or municipality) | T08 (29 Nov) |
 | Manual aerial-photo check of 50 "no PV" buildings | paper data section (13 Dec) |
-| Check the Python version and CPU of the Nuvolos workspace (Python reported 3.11+, 2026-12-09; CPU not reported) | T15 (14 Dec) |
-| Add the SIAM template to paper/ (`siamart220329.cls`, see paper/README.md; check its licence) | T14 (13 Dec) |
-| Write the paper | draft 13 Dec, final 20 Dec |
-| Reproduction test in Nuvolos (fresh clone, README) | week of 14 Dec |
-| Record the 15-minute video; submit repo URL and commit SHA | 20 Dec, 23:59 Zurich |
+| ~~Check the Python version and CPU of the Nuvolos workspace~~ dropped 2026-12-19: a Nuvolos run is no longer required (teacher) | T15 (14 Dec) |
+| ~~Add the SIAM template to paper/~~ done 2026-12-20: Overleaf template supplied (`siamart171218.cls`, kept out of git for its licence; see paper/README.md) | T14 (13 Dec) |
+| Review and edit the paper text; check the citations | final 27 Dec |
+| ~~Reproduction test in Nuvolos~~ dropped 2026-12-19: no longer required (teacher); fresh-clone runs done in the cloud container instead | week of 14 Dec |
+| Record the 15-minute video; submit repo URL and commit SHA | 27 Dec, 23:59 Zurich |
 
 ## Coverage
 
@@ -165,7 +175,7 @@ Status: done.
 | 10: figures, tables, paper/ | T13, T14, author (text) |
 | Metrics with bootstrap intervals | T08 |
 | Acceptance 1: pytest incl. leakage tests | existing pool test, T04 |
-| Acceptance 2: 02 to 05 fresh kernel, no network, < 15 min | CI, T15, author (Nuvolos run) |
+| Acceptance 2: 02 to 05 fresh kernel, no network, < 15 min | CI, T15, fresh-clone runs 2026-12-18 (1 core 10 min 55 s) |
 | Acceptance 3: metrics.csv regenerated and equal, all rows | T06 to T10, CI diff |
 | Acceptance 4: paper figures exist and are rewritten | T13, T14 |
 | Risks 1, 2, 7, 8 | T03, T01, author, T15 |

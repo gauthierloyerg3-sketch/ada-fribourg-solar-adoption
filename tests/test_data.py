@@ -17,6 +17,7 @@ import helpers
 import numpy as np
 import pandas as pd
 import pytest
+import report
 
 HEATING_COLUMNS = ["genh1", "gwaerzh1", "gwaerdath1"]
 
@@ -292,7 +293,7 @@ def test_lasso_tables_use_readable_labels_and_cv_file_matches_the_grid():
     train = table[table["split"] == "train"].reset_index(drop=True)
     params = helpers.fit_features(train)
     # Every feature of the LASSO has a label of its own (no fall-back to the identifier)
-    unlabelled = [c for c in params["columns"] if helpers.feature_label(c) == c]
+    unlabelled = [c for c in params["columns"] if report.feature_label(c) == c]
     assert unlabelled == []
     short = (helpers.FIGURES / "table_lasso_coef.tex").read_text()
     full = (helpers.FIGURES / "table_lasso_coef_full.tex").read_text()
@@ -317,26 +318,26 @@ def test_requirements_pin_every_package_with_an_exact_version():
 def test_report_headline_numbers_match_metrics_csv():
     # The headline table of figures/report.md is written by stage 05 from the same frame as
     # metrics.csv, so the text cannot drift from the numbers
-    report = (helpers.FIGURES / "report.md").read_text(encoding="utf-8")
+    text = (helpers.FIGURES / "report.md").read_text(encoding="utf-8")
     metrics = pd.read_csv(helpers.FIGURES / "metrics.csv")
     row = metrics[
         (metrics["model"] == "lasso") & (metrics["split"] == "test") & (metrics["label"] == "y")
     ]
     row = row.iloc[0]
     line = next(
-        x for x in report.splitlines() if x.startswith(f"| {helpers.MODEL_LABELS['lasso']} |")
+        x for x in text.splitlines() if x.startswith(f"| {helpers.MODEL_LABELS['lasso']} |")
     )
     cells = [c.strip() for c in line.strip("|").split("|")]
     for cell, key in zip(
         cells[1:5], ["capture_5", "capture_10", "roc_auc", "avg_precision"], strict=True
     ):
-        expected = helpers.format_interval(row[key], row[f"{key}_lo"], row[f"{key}_hi"])
+        expected = report.format_interval(row[key], row[f"{key}_lo"], row[f"{key}_hi"])
         assert cell == expected, key
-    hit, lift = helpers.hit_rate_and_lift(
+    hit, lift = report.hit_rate_and_lift(
         row["capture_10"], row["positives"], row["n"], row["base_rate"]
     )
     assert cells[5] == f"{100 * hit:.1f}%" and cells[6] == f"{lift:.2f}"
-    assert report.endswith("\n") and "\r" not in report
+    assert text.endswith("\n") and "\r" not in text
 
 
 def test_main_gap_table_is_four_pairs_of_the_full_table():
@@ -352,7 +353,7 @@ def test_main_gap_table_is_four_pairs_of_the_full_table():
         ("mlp", "lasso"),
     ]
     names = [
-        helpers.latex_escape(f"{helpers.MODEL_LABELS[a]} minus {helpers.MODEL_LABELS[b]}")
+        report.latex_escape(f"{helpers.MODEL_LABELS[a]} minus {helpers.MODEL_LABELS[b]}")
         for a, b in pairs
     ]
     assert [row.split(" & ")[0] for row in rows] == names
@@ -360,3 +361,40 @@ def test_main_gap_table_is_four_pairs_of_the_full_table():
     full_rows = [line.removeprefix(prefix) for line in full if line.startswith(prefix)]
     for row in rows:
         assert row in full_rows
+
+
+def test_backtest_table_has_no_pv_up_to_its_cutoff_and_the_right_labels():
+    """Leakage guard of the second backtest: pool at T = 2019-12-31, label window 2020-2021."""
+    table = load("backtest_table.parquet")
+    first = helpers.first_pv_date(load("pv_fr.parquet"))
+    assert not table.duplicated("egid").any()
+    assert set(table["cutoff"]) == {helpers.BACKTEST_CUTOFF} and set(table["split"]) == {"bt_train"}
+    assert set(table["y"].unique()) <= {0, 1} and table["y_2024"].isna().all()
+    assert not (helpers.lookup_first_pv(table["egid"], first) <= pd.Timestamp("2019-12-31")).any()
+    positives = table[table["y"] == 1]
+    dates = helpers.lookup_first_pv(positives["egid"], first)
+    assert ((dates > pd.Timestamp("2019-12-31")) & (dates <= pd.Timestamp("2021-12-31"))).all()
+    # Every adopter of the window is in the table or was excluded by the pool rules, never both
+    in_window = (first > pd.Timestamp("2019-12-31")) & (first <= pd.Timestamp("2021-12-31"))
+    assert len(positives) <= int(in_window.sum())
+
+
+def test_backtest_table_has_the_columns_of_the_model_table_and_no_heating():
+    table = load("backtest_table.parquet")
+    assert table.columns.tolist() == load("model_table.parquet").columns.tolist()
+    assert not set(HEATING_COLUMNS) & set(table.columns)
+    assert not any(c.startswith(helpers.HEATING_PREFIXES) for c in table.columns)
+
+
+def test_backtest_scores_cover_the_2021_pool_once_per_model():
+    scores = load("backtest_scores.parquet")
+    table = load("model_table.parquet")
+    pool = table.loc[table["split"] == "train", "egid"]
+    models = {"roof_yield", "nbr_share", "register_lookup", "lasso", *helpers.ABLATION_VARIANTS}
+    assert set(scores["model"]) == models
+    assert not scores.duplicated(["model", "egid"]).any()
+    assert len(scores) == len(models) * len(pool)
+    for _, part in scores.groupby("model"):
+        assert set(part["egid"]) == set(pool)
+    assert scores["score"].notna().all()
+    assert scores.equals(scores.sort_values(["model", "egid"]).reset_index(drop=True))

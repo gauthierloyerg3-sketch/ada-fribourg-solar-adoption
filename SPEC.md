@@ -6,9 +6,9 @@ Status: approved 2026-11-13. Not checked against the course proposal, which is n
 Rank Fribourg residential buildings by their probability of a first photovoltaic (PV) installation within two years, using public data only, and report which building traits carry the ranking. Evaluation is out-of-time.
 
 ## Users
-- **Reader / marker** (professor, TA): clones the repository in the course workspace (Nuvolos), follows the README and regenerates every figure and table of the paper.
+- **Reader / marker** (professor, TA): clones the repository, follows the README and regenerates every figure and table of the paper.
 - **Author** (Gauthier Loyer): writes the paper and is responsible for the choices and the numbers.
-- **AI assistance**: used to draft code, tests and documentation; declared in the paper appendix and logged in `docs/ai_log.md`. The paper text is the author's.
+- **AI assistance**: used to draft code, tests, documentation and, since the December 2026 guidelines, the paper text (reviewed by the author); declared in the paper appendix and logged in `docs/ai_log.md`.
 
 ## Definitions
 - **Population**: buildings in the federal building register (GWR), canton FR, status existing (`GSTAT` 1004), category residential (`GKAT` 1020, 1030, 1040). 76,171 buildings.
@@ -23,25 +23,26 @@ Rank Fribourg residential buildings by their probability of a first photovoltaic
 3. Three baselines: rank by roof electricity yield; rank by neighbour PV share; rank by the train adoption rate of the building class x construction period cell (register lookup, smoothed, fixed pseudo-count 50).
 4. L1-penalised logistic regression (class weights; penalty chosen by cross-validation grouped by municipality).
 4a. Feature-group refits of the LASSO (descriptive): the same C refitted on subsets of five feature groups (type, period, roof, neighbours, tariff), with paired bootstrap gaps against the full LASSO.
+4b. Second out-of-time backtest (fit 2020-21, score 2022-23): baselines, LASSO and feature-group refits.
 5. Small neural network (scikit-learn MLP): do interactions add anything?
 6. Gaussian process on LASSO residuals averaged per grid cell: leftover spatial structure?
 7. PCA + k-means: building segments, descriptive only.
 8. Heating sensitivity run: main model plus heating variables, reported as an upper bound contaminated by leakage.
 9. Register-lag check: compare the September and November 2026 plant files.
-10. Figures and tables for the paper; `paper/` holds the SIAM LaTeX source, written by the author.
+10. Figures and tables for the paper; `paper/` holds the SIAM LaTeX source.
 
 Metrics on the test pool: share of adopters captured in the top 5% and 10% of the ranking (versus random and the baselines), ROC AUC, average precision, with bootstrap intervals. A model that does not beat the baselines is a valid result.
 
 Cut order if late: neural net, then k-means. Never the baselines or the out-of-time test.
 
 ## Out of scope
-Non-residential buildings; other cantons; causal claims; predicting system size; socio-economic data; heating variables in the headline model; grid searches; GPU; AI-drafted paper text; per-building results in the paper (paper outputs are aggregated).
+Non-residential buildings; other cantons; causal claims; predicting system size; socio-economic data; heating variables in the headline model; grid searches; GPU; per-building results in the paper (paper outputs are aggregated).
 
 ## Stack
 | Choice | Why |
 |---|---|
 | Python, pandas, pyarrow | Course standard; Parquet keeps extracts small and typed |
-| `sqlite3` (standard library) to read the roof GeoPackage | A GeoPackage is a SQLite file and the join is on EGID, so no GDAL install is needed in Nuvolos |
+| `sqlite3` (standard library) to read the roof GeoPackage | A GeoPackage is a SQLite file and the join is on EGID, so no GDAL install is needed |
 | scipy `cKDTree` | Neighbour counts for ~76k points in seconds |
 | scikit-learn for all models, including the MLP | One small CPU-only dependency; PyTorch only if the course requires it |
 | matplotlib grid maps | Aggregated maps without a boundary dataset or geopandas |
@@ -59,15 +60,18 @@ Raw downloads go to `data/raw/` (git-ignored). Everything below is committed in 
 | `buildings_clean.parquet` | population building, with roof aggregates | `egid` | 02 |
 | `heating_clean.parquet` | population building: heating codes and record date (sensitivity run only) | `egid` | 02 |
 | `model_table.parquet` | pool building x cut-off: features, `y`, `y_2024` | `egid`, `cutoff` | 03 |
+| `backtest_table.parquet` | pool building at cut-off 2019-12-31: features, `y` (label 2020-21), same columns as `model_table` | `egid` | 03 |
 | `heating_features.parquet` | pool building x cut-off: `heat_source`, `heat_updated_after`, `heat_date_missing` (sensitivity run only) | `egid`, `cutoff` | 03 |
 | `predictions.parquet` | pool building x model: score | `egid`, `cutoff`, `model` | 04 |
 | `ablation_scores.parquet` | test pool building x LASSO refit on feature groups: score, number of features and non-zero coefficients | `egid`, `variant` | 04 |
+| `backtest_scores.parquet` | 2021 pool building x ranking fitted on the 2019 pool (baselines, LASSO, feature-group refits): score | `egid`, `model` | 04 |
 | `gp_cells.parquet` | split x grid cell with at least 10 pool buildings: calibrated residual mean, GP posterior | `split`, `cell_x`, `cell_y` | 04 |
 | `segments.parquet` | pool building x cut-off: segment (PCA + k-means, descriptive), first two principal components | `egid`, `cutoff` | 04 |
 
 ## Interfaces
 - Stages: `code/01_get_data.py` -> `02_clean.ipynb` -> `03_features.ipynb` -> `04_model.ipynb` -> `05_figures.ipynb`. Each reads only what the previous stage saved. Only 01 touches the network.
 - `code/helpers.py`: `build_pool(buildings, pv, cutoff)`, `make_label(pool, pv, start, end)`, `neighbour_pv_share(xy, has_pv, radius)`, `capture_at_k(y, score, k)`, `grouped_cv(...)`.
+- `code/report.py`: text and table formatting, `build_report(...)`, `feature_label`, `latex_escape`, `format_interval`, `thousands`.
 - Outputs: `figures/*.pdf` and `figures/*.tex` (tables), plus `figures/metrics.csv`, `figures/ablation.csv` and `figures/report.md` (generated results report, plain language, aggregated).
 
 ## Verified on the files of 2026-11-13
@@ -90,11 +94,11 @@ Raw downloads go to `data/raw/` (git-ignored). Everything below is committed in 
 5. **Same buildings in train and test.** The test is out-of-time, not out-of-sample across buildings. Train is the 2022-23 boom, test is after it.
 6. **GP size.** Hectare cells probably give far more than the ~3,000 points an exact GP handles on a small CPU; expect 500 m or 1 km cells.
 7. **Unregistered systems.** The 50-building aerial-photo check is manual work by the author.
-8. **Environment.** Nuvolos Python version and CPU are unverified. The opendata.swiss API returns 403 from the cloud sessions; tariffs come from LINDAS instead. Two GWR municipality numbers (2056, 2239) have no tariff row.
+8. **Environment.** A Nuvolos run is no longer required (2026-12-19); fresh-clone runs on Python 3.11 take 11 minutes on one core. The opendata.swiss API returns 403 from the cloud sessions; tariffs come from LINDAS instead. Two GWR municipality numbers (2056, 2239) have no tariff row.
 9. **Time.** Five weeks of part-time project work; first milestone (building table) is 22 November.
 
 ## Acceptance test (proves v1)
-On a fresh clone in Nuvolos:
+On a fresh clone, CPU only:
 1. `pip install -r requirements.txt`, then `pytest` passes, including the leakage tests: no pool building has a PV start <= T, and the neighbour share ignores installations after T.
 2. Notebooks 02 to 05 run in order on a fresh kernel from the committed extracts, with no network, in under 15 minutes.
 3. `figures/metrics.csv` is regenerated and equals the committed file. It holds, for the 2024-25 test and the 2024-only row: capture at 5% and 10%, ROC AUC and average precision for random, the baselines, LASSO, the neural net, and the heating sensitivity run.
