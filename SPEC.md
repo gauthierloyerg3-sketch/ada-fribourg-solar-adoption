@@ -8,7 +8,7 @@ Rank Fribourg residential buildings by their probability of a first photovoltaic
 ## Users
 - **Reader / marker** (professor, TA): clones the repository, follows the README and regenerates every figure and table of the paper.
 - **Author** (Gauthier Loyer): writes the paper and is responsible for the choices and the numbers.
-- **AI assistance**: used to draft code, tests and documentation; declared in the paper appendix and logged in `docs/ai_log.md`.
+- **AI assistance**: used to draft code, tests, documentation and, since the December 2026 guidelines, the paper text (reviewed by the author); declared in the paper appendix and logged in `docs/ai_log.md`.
 
 ## Definitions
 - **Population**: buildings in the federal building register (GWR), canton FR, status existing (`GSTAT` 1004), category residential (`GKAT` 1020, 1030, 1040). 76,171 buildings.

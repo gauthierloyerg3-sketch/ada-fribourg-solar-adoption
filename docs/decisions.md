@@ -59,7 +59,7 @@ Record of the design choices made in this project and the reason for each, newes
 | 2026-11-13 | No `.env.example`. | The project uses no secrets. |
 | 2026-11-13 | scikit-learn for all models including the neural net; `sqlite3` to read the roof GeoPackage. | Small CPU-only dependencies for Nuvolos, no GDAL. |
 | 2026-11-13 | New builds are excluded with GBAUJ >= 2020, or GBAUP 8023 when GBAUJ is missing. | Exact construction year is filled for only 37% of residential buildings. |
-| 2026-11-13 | Paper source lives in paper/ and the author writes it. | The text is the author's; the assistant only wires in figures and tables. |
+| 2026-11-13 | Paper source lives in paper/ and the author writes it (replaced on 2026-12-18: the text is drafted with the assistant and reviewed by the author). | The text is the author's; the assistant only wires in figures and tables. |
 | 2026-11-13 | Pull-request notes are at most 8 lines with technical keywords; the author is responsible for the choices and numbers. | Long walkthroughs cost assistant context; detail on request. |
 | 2026-11-13 | Tasks run in sequence, drafted by the AI assistant; no parallel agents. | The pipeline is a chain and the course wants one file per stage. |
 | 2026-11-13 | `.claude/` and the CI workflow are committed and declared in the paper appendix. | Project configuration, not editor settings; to be confirmed with the TA. |
