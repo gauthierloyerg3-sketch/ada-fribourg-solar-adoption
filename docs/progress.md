@@ -2,6 +2,9 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-26 (recording link)
+- Done: README links the YouTube copy of the recording next to `presentation.mp4`.
+
 ## 2026-12-25 (merge into main)
 - Done: SPEC AI line names the paper text; 2026-11-13 paper decision marked as replaced by 2026-12-18. Branch merged into `main` by PR after CI and reviewer PASS; fresh-clone check of `main`.
 - Next: author's final edits, then the submission email with the `main` SHA.
