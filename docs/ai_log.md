@@ -47,3 +47,4 @@ Log of the requests made to the AI coding assistant (Claude Code) and the files 
 | 2026-12-20 | One-command run script with progress lines and a plain-language results card for the recorded demo | code/run_all.py, code/report.py, tests/test_report.py, README.md, docs/reproduce.md, docs/progress.md, docs/ai_log.md |
 | 2026-12-20 | Commit the author's recording and link it in the README | presentation.mp4, README.md, docs/progress.md, docs/ai_log.md |
 | 2026-12-25 | Align the SPEC AI line and the 2026-11-13 paper decision with the appendix; merge the branch into main; fresh-clone check | SPEC.md, docs/decisions.md, docs/progress.md, docs/ai_log.md |
+| 2026-12-26 | Add the YouTube link of the recording to the README; remove paper/README.md (rebuild steps moved to docs/reproduce.md) | README.md, paper/README.md, docs/reproduce.md, .gitignore, docs/progress.md, docs/ai_log.md |
