@@ -6,7 +6,7 @@ Detail moved out of the README: what each stage writes, the full runtime measure
 - `code/`: the pipeline. `01_get_data.py` (the only stage that uses the network), notebooks `02_clean`, `03_features`, `04_model`, `05_figures`, `helpers.py` (shared, unit-tested functions: data, features, models) and `report.py` (table and report text formatting). It is not a Python package (the name would clash with the standard-library module `code`), so there is no `__init__.py`.
 - `data/processed/`: committed Parquet extracts and tables (building level, open federal data) and `sources.json` (URL, size, time and sha256 of each download). `data/raw/` holds the downloads and is git-ignored.
 - `figures/`: every figure and table of the paper, `metrics.csv` and a generated results report; `figures/README.md` indexes each file.
-- `paper/`: LaTeX source of the paper (see `paper/README.md`).
+- `paper/`: LaTeX source of the paper (`main.tex`); the built `paper.pdf` is at the root. To rebuild: put `siamart171218.cls` from the Overleaf "Template for SIAM Journals" in `paper/` (not committed: its licence allows distribution only with the full SIAM macro package), run `latexmk -pdf main.tex` there and copy `main.pdf` to `../paper.pdf`. Without the class file, `main.tex` falls back to the `article` class.
 - `tests/`: pytest suite (helper functions, leakage checks, committed data, figure index, paper wiring).
 - `docs/`: `decisions.md` (design choices and reasons), `data_sources.md` (URLs, versions, licences, citations), `progress.md` (development log), `ai_log.md` (AI assistance log), this file.
 - `SPEC.md` (design specification), `TASKS.md` (development plan), `CLAUDE.md` (instructions for the AI coding assistant).

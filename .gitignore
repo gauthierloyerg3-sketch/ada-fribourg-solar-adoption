@@ -35,6 +35,6 @@ env/
 *.thm
 paper/main.pdf
 
-# SIAM class (licence: not redistributed alone, see paper/README.md)
+# SIAM class (licence: not redistributed alone, see docs/decisions.md)
 paper/siamart*.cls
 paper/siamplain.bst
