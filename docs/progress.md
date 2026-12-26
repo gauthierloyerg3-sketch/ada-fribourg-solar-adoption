@@ -2,6 +2,9 @@
 
 Dated entries, newest first: what was done, what was found, and open items.
 
+## 2026-12-26 (CLAUDE.md removed)
+- Done: `CLAUDE.md` removed from the tree at the author's request (assistant instructions, not for the marker); references in TASKS.md and docs/reproduce.md updated. It stays in the git history.
+
 ## 2026-12-26 (recording link)
 - Done: README links the YouTube copy of the recording next to `presentation.mp4`. `paper/README.md` removed (build notes for the author); the rebuild steps and the SIAM class note moved to `docs/reproduce.md`. `figures/README.md` kept: it is the marker's index of figures and tests check it.
 

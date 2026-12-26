@@ -9,7 +9,7 @@ Detail moved out of the README: what each stage writes, the full runtime measure
 - `paper/`: LaTeX source of the paper (`main.tex`); the built `paper.pdf` is at the root. To rebuild: put `siamart171218.cls` from the Overleaf "Template for SIAM Journals" in `paper/` (not committed: its licence allows distribution only with the full SIAM macro package), run `latexmk -pdf main.tex` there and copy `main.pdf` to `../paper.pdf`. Without the class file, `main.tex` falls back to the `article` class.
 - `tests/`: pytest suite (helper functions, leakage checks, committed data, figure index, paper wiring).
 - `docs/`: `decisions.md` (design choices and reasons), `data_sources.md` (URLs, versions, licences, citations), `progress.md` (development log), `ai_log.md` (AI assistance log), this file.
-- `SPEC.md` (design specification), `TASKS.md` (development plan), `CLAUDE.md` (instructions for the AI coding assistant).
+- `SPEC.md` (design specification), `TASKS.md` (development plan).
 - `.claude/`, `.github/`: assistant configuration and the CI workflow (declared in the paper appendix).
 
 ## Python versions

@@ -1,6 +1,6 @@
 # Development plan: tasks to v1
 
-**How to start a task:** read CLAUDE.md, SPEC.md, docs/progress.md, docs/decisions.md and this file; take the first `todo` task, write the model line (CLAUDE.md), set its status to `in progress` on a fresh branch, and set it to `done` in the same PR.
+**How to start a task:** read SPEC.md, docs/progress.md, docs/decisions.md and this file; take the first `todo` task, set its status to `in progress` on a fresh branch, and set it to `done` in the same PR.
 
 Rules for every task (not repeated below):
 - Each task also owns TASKS.md (its own status line), docs/progress.md, docs/ai_log.md and docs/decisions.md (new entries only).
